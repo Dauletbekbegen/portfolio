@@ -269,8 +269,10 @@ nav a span{overflow:visible}
 }
 @media(max-width:360px){nav a{font-size:.56rem}.nav-ico{flex-basis:16px;width:16px;height:16px}}
 /* Responsive in-card galleries */
-#design .design-grid,#instagram .design-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-items:stretch;gap:clamp(18px,2.4vw,34px)}
-#design .design-case,#instagram .design-case{display:flex;flex-direction:column;min-width:0;height:100%;margin-top:0;border:1px solid var(--line);background:var(--paper);overflow:hidden}
+#design .design-grid,#instagram .design-grid{grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-flow:dense;grid-auto-rows:8px;align-items:start;gap:clamp(18px,2.4vw,34px)}
+#design .design-case,#instagram .design-case{grid-column:span 4;display:flex;flex-direction:column;align-self:start;min-width:0;height:auto;margin-top:0;border:1px solid var(--line);background:var(--paper);overflow:hidden}
+#design .design-case[data-gallery-shape="portrait"],#instagram .design-case[data-gallery-shape="portrait"]{grid-column:span 3}
+#design .design-case[data-gallery-shape="wide"],#instagram .design-case[data-gallery-shape="wide"]{grid-column:span 6}
 #design .design-case:nth-child(even),#instagram .design-case:nth-child(even){margin-top:0}
 .design-case[hidden]{display:none}
 .case-gallery{position:relative;min-width:0;aspect-ratio:var(--case-gallery-ratio,4/3);overflow:hidden;background:#f4f0e9}
@@ -291,9 +293,20 @@ nav a span{overflow:visible}
 .case-gallery-track{cursor:grab;user-select:none;-webkit-user-select:none}
 .case-gallery-track.is-dragging{cursor:grabbing;scroll-snap-type:none}
 .case-gallery-track>.art img{-webkit-user-drag:none;user-select:none}
-#design .case-copy,#instagram .case-copy{flex:1;padding:16px 18px 20px}
+#design .case-copy,#instagram .case-copy{flex:0 0 auto;padding:16px 18px 20px}
 .case-copy h3{font-size:clamp(1.25rem,2vw,1.65rem)}
-@media(max-width:700px){#design .design-grid,#instagram .design-grid{grid-template-columns:minmax(0,1fr);gap:22px}#design .case-gallery,#instagram .case-gallery{aspect-ratio:var(--case-gallery-ratio,4/3)}#design .case-copy,#instagram .case-copy{padding:14px 16px 18px}}
+@media(max-width:1000px){
+ #design .design-grid,#instagram .design-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+ #design .design-case,#instagram .design-case{grid-column:span 3}
+ #design .design-case[data-gallery-shape="portrait"],#instagram .design-case[data-gallery-shape="portrait"]{grid-column:span 2}
+ #design .design-case[data-gallery-shape="wide"],#instagram .design-case[data-gallery-shape="wide"]{grid-column:span 6}
+}
+@media(max-width:700px){
+ #design .design-grid,#instagram .design-grid{grid-template-columns:minmax(0,1fr);gap:22px}
+ #design .design-case,#instagram .design-case,#design .design-case[data-gallery-shape],#instagram .design-case[data-gallery-shape]{grid-column:span 1}
+ #design .case-gallery,#instagram .case-gallery{aspect-ratio:var(--case-gallery-ratio,4/3)}
+ #design .case-copy,#instagram .case-copy{padding:14px 16px 18px}
+}
 @media(prefers-reduced-motion:reduce){.case-gallery-track{scroll-behavior:auto}.case-gallery-track>.art img{transition:none}}
 </style>
 <link rel="stylesheet" href="./animation.css">
@@ -418,6 +431,19 @@ const spy = new IntersectionObserver(entries => {
 }, { rootMargin: '-40% 0px -55% 0px' });
 document.querySelectorAll('main section[id]').forEach(sec => spy.observe(sec));
 }
+const projectCards = document.querySelectorAll('#design .design-case, #instagram .design-case');
+const cardMasonryObserver = new ResizeObserver(entries => {
+  for (const entry of entries) {
+    const grid = entry.target.parentElement;
+    const style = getComputedStyle(grid);
+    const rowSize = parseFloat(style.gridAutoRows) || 8;
+    const rowGap = parseFloat(style.rowGap) || 0;
+    const measuredHeight = Array.isArray(entry.borderBoxSize) ? entry.borderBoxSize[0]?.blockSize : entry.borderBoxSize?.blockSize;
+    const height = measuredHeight || entry.target.offsetHeight;
+    entry.target.style.gridRowEnd = `span ${Math.max(1, Math.ceil((height + rowGap) / (rowSize + rowGap)))}`;
+  }
+});
+projectCards.forEach(card => cardMasonryObserver.observe(card));
 const caseGalleries = [...document.querySelectorAll('.case-gallery')];
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const carouselObservers = new IntersectionObserver(entries => {
@@ -429,7 +455,9 @@ for (const gallery of caseGalleries) {
   const coverImage = track.querySelector(':scope > .art img');
   const setCoverRatio = () => {
     if (coverImage?.naturalWidth && coverImage?.naturalHeight) {
+      const ratio = coverImage.naturalWidth / coverImage.naturalHeight;
       gallery.style.setProperty('--case-gallery-ratio', `${coverImage.naturalWidth} / ${coverImage.naturalHeight}`);
+      gallery.closest('.design-case')?.setAttribute('data-gallery-shape', ratio > 1.25 ? 'wide' : ratio < 0.8 ? 'portrait' : 'square');
     }
   };
   coverImage?.addEventListener('load', setCoverRatio);
