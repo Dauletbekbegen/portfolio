@@ -269,7 +269,8 @@ nav a span{overflow:visible}
 }
 @media(max-width:360px){nav a{font-size:.56rem}.nav-ico{flex-basis:16px;width:16px;height:16px}}
 /* Responsive in-card galleries */
-#design .design-grid,#instagram .design-grid{grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-flow:dense;grid-auto-rows:8px;align-items:start;gap:clamp(18px,2.4vw,34px)}
+#design .design-grid,#instagram .design-grid{grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-flow:row;grid-auto-rows:auto;align-items:start;gap:clamp(18px,2.4vw,34px)}
+.case-size-group{grid-column:1/-1;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-flow:dense;grid-auto-rows:8px;align-items:start;gap:clamp(18px,2.4vw,34px);min-width:0}
 #design .design-case,#instagram .design-case{grid-column:span 4;display:flex;flex-direction:column;align-self:start;min-width:0;height:auto;margin-top:0;border:1px solid var(--line);background:var(--paper);overflow:hidden}
 #design .design-case[data-gallery-shape="portrait"],#instagram .design-case[data-gallery-shape="portrait"]{grid-column:span 3}
 #design .design-case[data-gallery-shape="wide"],#instagram .design-case[data-gallery-shape="wide"]{grid-column:span 6}
@@ -297,12 +298,14 @@ nav a span{overflow:visible}
 .case-copy h3{font-size:clamp(1.25rem,2vw,1.65rem)}
 @media(max-width:1000px){
  #design .design-grid,#instagram .design-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .case-size-group{grid-template-columns:repeat(6,minmax(0,1fr))}
  #design .design-case,#instagram .design-case{grid-column:span 3}
  #design .design-case[data-gallery-shape="portrait"],#instagram .design-case[data-gallery-shape="portrait"]{grid-column:span 2}
  #design .design-case[data-gallery-shape="wide"],#instagram .design-case[data-gallery-shape="wide"]{grid-column:span 6}
 }
 @media(max-width:700px){
  #design .design-grid,#instagram .design-grid{grid-template-columns:minmax(0,1fr);gap:22px}
+ .case-size-group{grid-template-columns:minmax(0,1fr);gap:22px}
  #design .design-case,#instagram .design-case,#design .design-case[data-gallery-shape],#instagram .design-case[data-gallery-shape]{grid-column:span 1}
  #design .case-gallery,#instagram .case-gallery{aspect-ratio:var(--case-gallery-ratio,4/3)}
  #design .case-copy,#instagram .case-copy{padding:14px 16px 18px}
@@ -431,6 +434,31 @@ const spy = new IntersectionObserver(entries => {
 }, { rootMargin: '-40% 0px -55% 0px' });
 document.querySelectorAll('main section[id]').forEach(sec => spy.observe(sec));
 }
+const projectGrids = [...document.querySelectorAll('#design .design-grid, #instagram .design-grid')];
+let regroupPending = false;
+function regroupCardsBySize() {
+  for (const grid of projectGrids) {
+    const cards = [...grid.querySelectorAll('.design-case')];
+    const groups = new Map([...grid.querySelectorAll(':scope > .case-size-group')].map(group => [group.dataset.sizeGroup, group]));
+    for (const card of cards) {
+      const shape = card.dataset.galleryShape || 'square';
+      if (!groups.has(shape)) {
+        const group = document.createElement('div');
+        group.className = 'case-size-group';
+        group.dataset.sizeGroup = shape;
+        groups.set(shape, group);
+      }
+      groups.get(shape).append(card);
+    }
+    grid.replaceChildren(...['wide', 'square', 'portrait'].map(shape => groups.get(shape)).filter(group => group?.children.length));
+  }
+}
+function scheduleCardRegroup() {
+  if (regroupPending) return;
+  regroupPending = true;
+  requestAnimationFrame(() => { regroupPending = false; regroupCardsBySize(); });
+}
+regroupCardsBySize();
 const projectCards = document.querySelectorAll('#design .design-case, #instagram .design-case');
 const cardMasonryObserver = new ResizeObserver(entries => {
   for (const entry of entries) {
@@ -458,6 +486,7 @@ for (const gallery of caseGalleries) {
       const ratio = coverImage.naturalWidth / coverImage.naturalHeight;
       gallery.style.setProperty('--case-gallery-ratio', `${coverImage.naturalWidth} / ${coverImage.naturalHeight}`);
       gallery.closest('.design-case')?.setAttribute('data-gallery-shape', ratio > 1.25 ? 'wide' : ratio < 0.8 ? 'portrait' : 'square');
+      scheduleCardRegroup();
     }
   };
   coverImage?.addEventListener('load', setCoverRatio);
