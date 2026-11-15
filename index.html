@@ -273,7 +273,7 @@ nav a span{overflow:visible}
 #design .design-case,#instagram .design-case{display:flex;flex-direction:column;min-width:0;height:100%;margin-top:0;border:1px solid var(--line);background:var(--paper);overflow:hidden}
 #design .design-case:nth-child(even),#instagram .design-case:nth-child(even){margin-top:0}
 .design-case[hidden]{display:none}
-.case-gallery{position:relative;min-width:0;aspect-ratio:4/3;overflow:hidden;background:#f4f0e9}
+.case-gallery{position:relative;min-width:0;aspect-ratio:var(--case-gallery-ratio,4/3);overflow:hidden;background:#f4f0e9}
 .case-gallery-track{display:flex;width:100%;height:100%;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-behavior:smooth;overscroll-behavior-x:contain;scrollbar-width:none;touch-action:pan-x;outline-offset:-4px}
 .case-gallery-track::-webkit-scrollbar{display:none}
 .case-gallery-track>.art,.case-gallery-video{display:block;flex:0 0 100%;width:100%;height:100%;scroll-snap-align:start;background:#f4f0e9}
@@ -293,7 +293,7 @@ nav a span{overflow:visible}
 .case-gallery-track>.art img{-webkit-user-drag:none;user-select:none}
 #design .case-copy,#instagram .case-copy{flex:1;padding:16px 18px 20px}
 .case-copy h3{font-size:clamp(1.25rem,2vw,1.65rem)}
-@media(max-width:700px){#design .design-grid,#instagram .design-grid{grid-template-columns:minmax(0,1fr);gap:22px}#design .case-gallery,#instagram .case-gallery{aspect-ratio:4/3}#design .case-copy,#instagram .case-copy{padding:14px 16px 18px}}
+@media(max-width:700px){#design .design-grid,#instagram .design-grid{grid-template-columns:minmax(0,1fr);gap:22px}#design .case-gallery,#instagram .case-gallery{aspect-ratio:var(--case-gallery-ratio,4/3)}#design .case-copy,#instagram .case-copy{padding:14px 16px 18px}}
 @media(prefers-reduced-motion:reduce){.case-gallery-track{scroll-behavior:auto}.case-gallery-track>.art img{transition:none}}
 </style>
 <link rel="stylesheet" href="./animation.css">
@@ -426,6 +426,14 @@ const carouselObservers = new IntersectionObserver(entries => {
 for (const gallery of caseGalleries) {
   const track = gallery.querySelector('.case-gallery-track');
   const slides = [...track.children];
+  const coverImage = track.querySelector(':scope > .art img');
+  const setCoverRatio = () => {
+    if (coverImage?.naturalWidth && coverImage?.naturalHeight) {
+      gallery.style.setProperty('--case-gallery-ratio', `${coverImage.naturalWidth} / ${coverImage.naturalHeight}`);
+    }
+  };
+  coverImage?.addEventListener('load', setCoverRatio);
+  if (coverImage?.complete) setCoverRatio();
   const dots = gallery.querySelector('.case-gallery-dots');
   const indicators = slides.map((_, index) => {
     const dot = document.createElement('span');
