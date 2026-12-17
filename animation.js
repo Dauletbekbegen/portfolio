@@ -1,156 +1,598 @@
-/* Скролл кезінде пайда болу анимациясы */
-if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
-  const items = document.querySelectorAll('main section > h2, .design-case, .online-project, .about-services article, .contact-links a, .order-panel, #about > p, .site-footer');
-  const io = new IntersectionObserver(entries => {
-    let visibleIndex = 0;
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue;
-      entry.target.style.setProperty('--reveal-delay', Math.min(visibleIndex++, 3) * 70 + 'ms');
-      entry.target.classList.add('in');
-      io.unobserve(entry.target);
-    }
-  }, { rootMargin: '0px 0px -32px 0px' });
-  for (const item of items) {
-    item.classList.add('reveal');
-    io.observe(item);
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Избранные работы · Портфолио</title>
+<style>
+:root{color-scheme:light;--paper:#f3eee4;--paper-2:#eae3d5;--ink:#17140f;--muted:#6b6458;--line:#cfc6b4;--accent:#d9481f;--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;--sans:Inter,"Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box}
+html{overflow-x:clip;scroll-behavior:smooth;scroll-padding-top:84px;background:var(--paper)}
+body{margin:0 auto;width:min(1160px,calc(100% - 48px));color:var(--ink);font:16px/1.65 var(--sans);-webkit-font-smoothing:antialiased;background:
+ radial-gradient(900px 500px at 105% -8%,#f0c9b6aa,transparent 70%),radial-gradient(700px 480px at -10% 55%,#d5dfc7aa,transparent 70%)}
+main,header,footer,section,.hero{position:relative;z-index:1}
+a{color:inherit;text-underline-offset:5px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+p{color:var(--muted);margin:0 0 12px}
+h1,h2,h3{margin:0;font-family:var(--serif);font-weight:500}
+.scroll-progress{position:fixed;top:0;left:0;height:3px;width:100%;transform-origin:0 50%;transform:scaleX(0);background:var(--accent);z-index:50;pointer-events:none}
+@supports (animation-timeline:scroll()){.scroll-progress{animation:progress linear both;animation-timeline:scroll(root)}}
+@keyframes progress{to{transform:scaleX(1)}}
+
+/* Header */
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:14px 0;margin:0;background:#f3eee4e6;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.brand{display:block;flex:none;width:clamp(84px,9vw,108px);aspect-ratio:1572/546;color:var(--ink);transition:color .25s,transform .3s}
+.brand svg{display:block;width:100%;height:100%}
+.brand:hover,.brand:focus-visible{color:var(--accent);transform:translateY(-1px)}
+nav{display:flex;align-items:center;gap:30px;margin-left:auto}
+.nav-ico{display:none}
+nav a{position:relative;color:var(--muted);text-decoration:none;font-weight:600;font-size:.93rem;padding:6px 0;transition:color .2s}
+nav a::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--accent);transform:scaleX(0);transform-origin:left;transition:transform .3s ease}
+nav a:hover{color:var(--ink)}
+nav a:hover::after,nav a.active::after{transform:scaleX(1)}
+nav a.active{color:var(--ink)}
+.languages{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:2px;border:1px solid var(--ink);border-radius:4px;isolation:isolate}
+.languages::before{content:"";position:absolute;z-index:-1;top:2px;bottom:2px;left:2px;width:calc(50% - 2px);background:var(--ink);border-radius:2px;transition:transform .3s cubic-bezier(.3,.8,.3,1)}
+.languages[data-active=ru]::before{transform:translateX(100%)}
+.languages button{font:inherit;font-size:.78rem;font-weight:700;letter-spacing:.06em;min-width:46px;min-height:34px;padding:4px 10px;color:var(--ink);background:transparent;border:0;cursor:pointer;transition:color .25s}
+.languages button[aria-pressed=true]{color:var(--paper)}
+.languages button:focus-visible{outline-offset:3px}
+
+/* Hero */
+.hero{position:relative;padding:clamp(56px,10vw,128px) 0 clamp(36px,6vw,72px)}
+.hero h1{font-size:clamp(46px,10.5vw,138px);line-height:1.02;letter-spacing:-.035em;margin-bottom:26px}
+.hero h1 span{display:block;font-style:italic;color:var(--accent)}
+.hero p{max-width:44ch;font-size:clamp(1.02rem,2vw,1.25rem);color:var(--muted);margin-bottom:28px}
+.button{display:inline-flex;align-items:center;gap:10px;background:var(--ink);color:var(--paper);padding:14px 26px;border-radius:2px;text-decoration:none;border:0;cursor:pointer;font:inherit;font-weight:700;min-height:48px;transition:background .25s,transform .25s}
+.button:hover{background:var(--accent);transform:translateY(-2px)}
+.button:disabled{opacity:.5;cursor:default}
+.ticker{overflow:hidden;white-space:nowrap;border-top:1px solid var(--ink);border-bottom:1px solid var(--ink);padding:12px 0;margin-top:8px;background:rgba(255,255,255,.06)}
+.ticker-track{display:flex;width:max-content;will-change:transform}
+.ticker-group{display:flex;align-items:center;flex:none;padding-right:0}
+.ticker span{font-family:var(--serif);font-style:italic;font-size:clamp(20px,3vw,32px);letter-spacing:-.04em;line-height:1.2;white-space:nowrap}
+.ticker .separator{display:inline-flex;align-items:center;justify-content:center;width:.7em;height:.7em;margin:0 .8em;color:var(--accent);font-size:.9em;transform:rotate(45deg);font-style:normal}
+.ticker .separator::before{content:"◆";display:block}
+@keyframes tick{to{transform:translateX(-50%)}}
+
+/* Sections */
+section{padding:clamp(52px,8vw,96px) 0 12px}
+#design{--accent:#d9481f}#works{--accent:#1f7a63}#lessons{--accent:#b9770e}#about{--accent:#6a4fd6}#contact{--accent:#1c6ea8}
+h2{display:flex;align-items:center;gap:14px;font-size:clamp(34px,6vw,64px);line-height:1.08;letter-spacing:-.03em;margin-bottom:10px}
+.section-icon,.ui-icon{flex:none;color:var(--accent)}
+.section-icon{width:.62em;height:.62em;transition:transform .35s ease}
+.ui-icon{width:1.1em;height:1.1em}
+section h2:hover .section-icon{transform:rotate(-14deg) scale(1.15)}
+.grid,.design-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:48px 40px;margin-top:34px}
+
+/* Filters / tags */
+.filters,.copy-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 22px}
+.filters{margin-top:22px}
+.chip{font:inherit;font-size:.92rem;font-weight:600;display:inline-flex;align-items:center;min-height:40px;padding:4px 0;color:var(--muted);background:none;border:0;border-bottom:2px solid transparent;cursor:pointer;transition:color .2s,border-color .2s}
+.chip:hover{color:var(--ink)}
+.chip[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--accent)}
+.tags{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0 0 12px}
+.tags span{font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+.online-project .tags{margin:16px 0 0}
+.online-project .tags+h3{margin-top:8px}
+
+/* Design */
+.design-grid{align-items:start}
+.design-case{display:block;min-width:0;--case-accent:var(--accent)}
+.design-case:nth-child(even){margin-top:56px}
+.design-case[hidden]{display:none}
+.art{display:block;background:#fff;overflow:hidden}
+.art img{display:block;width:100%;height:auto;transition:transform .6s ease}
+.design-case>.art{aspect-ratio:1;box-shadow:0 1px 0 var(--line),0 24px 50px -30px #17140f66}
+.design-case>.art img{width:100%;height:100%;object-fit:contain}
+.design-case:hover>.art img{transform:scale(1.04)}
+.case-copy{display:flex;flex-direction:column;padding:16px 0 0}
+.case-copy h3{font-size:1.7rem;letter-spacing:-.02em;margin-bottom:2px}
+.case-copy p{margin-bottom:10px}
+.design-case .tags span{color:var(--accent)}
+.instagram-intro{max-width:62ch;color:var(--muted);margin:-8px 0 28px}
+.lightbox{width:min(96vw,1500px);max-width:none;height:min(94vh,1050px);max-height:none;padding:0;border:1px solid #ffffff24;border-radius:12px;background:#111;color:#fff;overflow:hidden}
+.lightbox::backdrop{background:rgba(8,8,10,.92);backdrop-filter:blur(10px)}
+.lightbox-inner{height:100%;display:grid;grid-template-rows:auto 1fr auto;gap:10px;padding:14px}
+.lightbox-head,.lightbox-foot{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.lightbox-head{justify-content:flex-end}
+.lightbox-image-wrap{min-height:0;display:grid;place-items:center}
+.lightbox-image{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}
+.lightbox-foot{font-size:.9rem;color:#eee}
+.lightbox-controls{display:flex;gap:8px}
+.lightbox-controls button{font:inherit;font-weight:700;color:#fff;background:#ffffff18;border:1px solid #ffffff44;border-radius:6px;padding:8px 12px;cursor:pointer}
+.lightbox-controls button:hover{background:var(--accent)}
+@media(max-width:600px){.lightbox{width:100vw;height:100dvh;border:0;border-radius:0}.lightbox-inner{padding:10px}.lightbox-foot{font-size:.78rem}}
+
+/* Web & lessons */
+.online-project h3{font-size:1.5rem;line-height:1.2;letter-spacing:-.02em;margin:16px 0 8px}
+.online-project p{max-width:62ch}
+.web-preview{background:none}
+.preview-bar{display:flex;align-items:center;gap:12px;padding:0 0 10px;color:var(--muted);font-size:.78rem;min-width:0}
+.preview-bar span:first-child{color:var(--accent);letter-spacing:.14em;flex:none}
+.pb-title{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;color:var(--ink)}
+.pb-host{flex:none;max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.72rem;color:var(--muted)}
+.preview-view{position:relative;aspect-ratio:16/10;overflow:hidden;background:#fff;box-shadow:0 1px 0 var(--line),0 24px 50px -30px #17140f66}
+.preview-view iframe{display:block;width:200%;height:200%;border:0;transform:scale(.5);transform-origin:0 0;pointer-events:none}
+.preview-link{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:flex-end;padding:12px;text-decoration:none}
+.preview-link span{background:var(--ink);color:var(--paper);border-radius:2px;padding:8px 14px;font-weight:700;font-size:.88rem;transition:background .2s,transform .2s}
+.preview-link:hover span{background:var(--accent);transform:translateY(-2px)}
+.preview-link:focus-visible{outline-offset:-4px}
+
+/* About */
+#about>p{max-width:32em;font-family:var(--serif);font-size:clamp(1.25rem,2.6vw,1.9rem);line-height:1.4;color:var(--ink)}
+.about-services{margin-top:38px}
+.about-services article{padding:18px 0 0;border-top:1px solid var(--ink)}
+.about-services h3{display:flex;align-items:center;gap:12px;font-size:1.35rem;margin-bottom:8px}
+.about-services h3 .ui-icon{width:26px;height:26px}
+
+/* Contact */
+.contact-links{display:grid;grid-template-columns:1fr;gap:0;margin:26px 0 18px}
+.contact-links a{display:flex;align-items:center;gap:20px;padding:20px 0;border-bottom:1px solid var(--line);text-decoration:none;overflow-wrap:anywhere;font-family:var(--serif);font-size:clamp(1.15rem,2.6vw,1.7rem);line-height:1.25;transition:color .25s,padding .25s}
+.contact-links a:first-child{border-top:1px solid var(--ink)}
+.contact-links a .ui-icon{width:30px;height:30px;margin:0;color:var(--accent)}
+.contact-links a:hover,.contact-links a:focus-visible{color:var(--accent);padding-left:10px}
+.contact-links a span{display:block;min-width:0}
+.copy-row{margin:0 0 40px}
+.copy-chip{font-size:.88rem;border-bottom-color:var(--line)}
+.copy-status{margin:0;color:#1f7a63;font-size:.9rem;min-height:1.4em}
+.order-panel{max-width:760px;padding:0}
+.order-panel>h3{font-size:clamp(1.6rem,3vw,2.2rem);margin-bottom:20px}
+.order-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-bottom:20px}
+.order-panel label{display:grid;gap:4px;color:var(--muted);font-size:.9rem}
+.order-panel input,.order-panel textarea{width:100%;font:inherit;font-size:1.02rem;color:var(--ink);background:transparent;border:0;border-bottom:1.5px solid var(--ink);border-radius:0;padding:10px 0;transition:border-color .2s,box-shadow .2s}
+.order-panel input:focus,.order-panel textarea:focus{outline:0;border-bottom-color:var(--accent);box-shadow:0 1.5px 0 var(--accent)}
+.order-panel textarea{resize:vertical}
+.order-panel .button{margin-top:22px}
+#order-status{margin-top:12px}
+
+/* Footer */
+footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:15px;margin-top:64px;padding:26px 0 32px;border-top:1px solid var(--ink)}
+.site-footer strong{font-family:var(--serif);font-weight:600;letter-spacing:.1em}
+.site-footer div{display:flex;gap:22px;flex-wrap:wrap}
+.site-footer a{font-size:.9rem;color:var(--muted);text-decoration:none}
+.site-footer a:hover{color:var(--accent)}
+
+/* Dialog */
+dialog{background:var(--paper);color:var(--ink);border:1px solid var(--ink);border-radius:2px;width:min(900px,calc(100% - 24px));max-height:90dvh;padding:0}
+dialog#gallery[open]{display:flex;flex-direction:column;overflow:hidden}
+dialog::backdrop{background:#17140fbf}
+body:has(dialog[open]){overflow:hidden}
+.gallery-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;background:var(--paper);border-bottom:1px solid var(--line)}
+.gallery-head h2{font-size:clamp(22px,4vw,32px);margin:0}
+.gallery-content{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:16px 18px 20px}
+
+/* Responsive */
+@media(max-width:900px){.grid,.design-grid{gap:40px 28px}}
+@media(max-width:820px){
+body{width:calc(100% - 32px);padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+html{scroll-padding-top:70px}
+header{padding:10px 0}
+.brand{width:clamp(76px,22vw,92px)}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:30;margin:0;display:grid;grid-auto-flow:column;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:1fr;gap:0;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:#f3eee4f5;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--ink)}
+.nav-ico{display:block;flex:0 0 14px;width:14px;height:14px}
+nav a{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:42px;padding:6px 1px;font-size:clamp(.45rem,2vw,.68rem);line-height:1;text-align:center;white-space:nowrap}
+nav a::after{left:25%;right:25%;bottom:2px}
+nav a span{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+nav a.active{color:var(--accent)}
+body:has(dialog[open]) nav{display:none}
+}
+@media(max-width:700px){
+.grid,.design-grid{grid-template-columns:minmax(0,1fr);gap:40px}
+.design-case:nth-child(even){margin-top:0}
+section{padding:44px 0 8px}
+.hero{padding:40px 0 28px}
+.hero h1{font-size:clamp(42px,13vw,72px)}
+h2{font-size:clamp(30px,9vw,42px);gap:10px}
+.case-copy h3{font-size:1.5rem}
+.contact-links a{gap:16px;padding:16px 0}
+.order-fields{grid-template-columns:minmax(0,1fr)}
+dialog{width:calc(100% - 16px)}
+.gallery-head{padding:12px 14px}.gallery-content{padding:12px 14px 16px}
+footer{margin-top:44px;padding:22px 0 12px}
+.pb-host{display:none}
+}
+@media(max-width:360px){nav a{font-size:.42rem}.nav-ico{flex-basis:12px;width:12px;height:12px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.ticker-track{animation:none}.js .reveal{opacity:1;transform:none;transition:none}.scroll-progress{display:none}.languages::before,.button,.brand,nav a::after{transition:none}}
+
+/* Layout refinements */
+:root{--paper:#f7f3eb;--paper-2:#eee8db;--ink:#211d17;--muted:#60584b;--line:#d7cdbd;--accent:#a73520}
+header{background:#f7f3ebf5}
+.hero{margin:22px 0 24px;padding:clamp(36px,7vw,88px) clamp(20px,5vw,66px);border:1px solid var(--line);border-radius:16px;background:radial-gradient(ellipse at 98% 0%,#efd4bf,transparent 66%),#f3eee3}
+.hero h1{font-size:clamp(38px,9vw,109px);line-height:1;overflow-wrap:anywhere}
+section{padding-top:clamp(42px,6vw,72px)}
+#design{--accent:#a73520}#works{--accent:#1f6855}#lessons{--accent:#82550a}#about{--accent:#593ead}
+.grid,.design-grid{gap:24px;margin-top:24px}
+.design-grid{align-items:stretch;grid-auto-rows:1fr}
+.design-case{display:grid;grid-template-rows:auto 1fr;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:#fffcf7}
+.design-case:nth-child(even){margin-top:0}
+.design-case>.art{box-shadow:none;aspect-ratio:5/4;border-bottom:1px solid var(--line)}
+.case-copy{padding:16px 19px 20px}
+.online-project{min-width:0;padding:13px 13px 17px;border:1px solid var(--line);border-radius:12px;background:#fffcf7}
+.online-project>p,.online-project>h3,.online-project>.tags{margin-left:5px;margin-right:5px}
+.preview-view{border-radius:8px;box-shadow:none;border:1px solid var(--line)}
+.contact-links{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.contact-links a,.contact-links a:first-child{gap:10px;padding:14px;border:1px solid var(--line);border-radius:10px;background:#fffcf7;font:600 .92rem/1.45 var(--sans)}
+.contact-links a[href^="https://wa.me/"]{--accent:#137344}.contact-links a[href^="mailto:"]{--accent:#a73520}.contact-links a[href*="instagram.com"]{--accent:#993463}
+.contact-links a .ui-icon{width:24px;height:24px}.contact-links a:hover,.contact-links a:focus-visible{padding-left:14px;border-color:var(--accent)}
+.order-panel{max-width:none;padding:clamp(16px,3vw,30px);background:#fffcf7;border:1px solid var(--line);border-radius:12px}
+@media(max-width:820px){
+body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+html{scroll-padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+html{scroll-padding-top:112px}
+header{display:grid;grid-template-columns:1fr auto;gap:5px;backdrop-filter:none}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:30;margin:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:#f7f3ebf5;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--ink);grid-column:auto;grid-row:auto}
+nav a{min-height:44px;white-space:normal}
+nav a span{overflow:visible}
+}
+@media(max-width:700px){
+  .contact-links{grid-template-columns:1fr}
+  .design-grid{grid-auto-rows:auto}
+  .hero{margin-top:14px}
+  .hero h1{font-size:clamp(36px,11vw,68px)}
+  .site-footer{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding-top:20px;border-top:0}
+  .site-footer div{width:100%;justify-content:space-between}
+  .ticker,.hero,.design-case,.online-project,.contact-links a,.order-panel,.about-services article,footer,header{border-color:transparent!important;box-shadow:none!important}
+  .design-case>.art{border-bottom-color:transparent!important}
+  .contact-links a:first-child{border-top-color:transparent!important}
+  .contact-links a,.contact-links a:first-child{padding:16px;gap:12px}
+  .contact-links a:hover,.contact-links a:focus-visible{padding-left:16px}
+}
+@media(prefers-reduced-motion:reduce){.art img,.preview-link span,.contact-links a{transition:none}.design-case:hover>.art img,.preview-link:hover span,.button:hover{transform:none}}.ticker-track{display:flex;width:max-content;animation:scrollTicker 20s linear infinite;will-change:transform}
+.ticker-group{display:flex;align-items:center;flex:none}
+.ticker-group span{display:block;flex:none}
+.ticker-group .separator{display:inline-flex;align-items:center;justify-content:center;width:.7em;height:.7em;margin:0 .8em;color:var(--accent);font-size:.9em;transform:rotate(45deg);font-style:normal}
+.ticker-group .separator::before{content:"◆";display:block}
+
+@keyframes scrollTicker{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){.ticker-track{animation:none}}
+
+.video-item{margin:0;grid-column:1/-1}.video-item figcaption{padding-top:8px;color:var(--muted,#777)}
+
+/* About: editorial intro and service tiles */
+#about .about-layout{display:grid;grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr);gap:18px;margin-top:28px;align-items:stretch}
+#about .about-intro{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:460px;overflow:hidden;padding:clamp(26px,4vw,52px);border-radius:22px;background:var(--ink);color:var(--paper)}
+#about .about-intro::after{content:"";position:absolute;z-index:-1;width:260px;height:260px;right:-100px;top:-100px;border:1px solid #f3eee455;border-radius:50%;box-shadow:0 0 0 28px #f3eee41a,0 0 0 58px #f3eee410}
+#about .about-kicker{margin:0 0 18px;color:#e9a28d;font-size:.75rem;font-weight:750;letter-spacing:.13em;text-transform:uppercase}
+#about .about-headline{max-width:12ch;margin:0;font-family:var(--serif);font-size:clamp(32px,4.2vw,56px);font-weight:500;line-height:1.04;letter-spacing:-.035em}
+#about .about-summary{max-width:38ch;margin:22px 0 8px;color:#f3eee4;font-size:1.08rem;font-weight:650;line-height:1.45}
+#about .about-copy{max-width:42ch;margin:0;color:#d1c9bb;line-height:1.7}
+#about .about-cta{margin-top:28px}
+#about .about-services{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:0}
+#about .about-services article{position:relative;min-width:0;padding:24px 20px 20px;border:1px solid var(--line);border-radius:16px;background:var(--paper-2)}
+#about .about-number{display:block;margin-bottom:20px;color:var(--accent);font-family:var(--serif);font-size:1.8rem;line-height:1}
+#about .about-services h3{display:flex;align-items:center;gap:9px;margin:0 0 10px;font-size:1.05rem;line-height:1.2}
+#about .about-services p{margin:0;color:var(--muted);font-size:.92rem;line-height:1.55}
+@media(max-width:820px){#about .about-layout{grid-template-columns:1fr}#about .about-intro{min-height:360px}}
+@media(max-width:700px){#about .about-services{grid-template-columns:1fr}#about .about-services article{padding:20px}#about .about-number{margin-bottom:14px}}
+/* Larger single-row mobile navigation */
+@media(max-width:820px){
+ nav{grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-flow:column;grid-template-rows:1fr;padding:7px 4px calc(8px + env(safe-area-inset-bottom))}
+ nav a{flex-direction:column;gap:4px;min-height:58px;padding:5px 1px;font-size:clamp(.58rem,2.7vw,.74rem);line-height:1.1}
+ nav a span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .nav-ico{flex:0 0 18px;width:18px;height:18px}
+}
+@media(max-width:360px){nav a{font-size:.56rem}.nav-ico{flex-basis:16px;width:16px;height:16px}}
+/* Responsive in-card galleries */
+#design .design-grid,#instagram .design-grid{grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-flow:row;grid-auto-rows:auto;align-items:start;gap:clamp(18px,2.4vw,34px)}
+.case-size-group{grid-column:1/-1;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-flow:dense;grid-auto-rows:8px;align-items:start;gap:clamp(18px,2.4vw,34px);min-width:0}
+#design .design-case,#instagram .design-case{grid-column:span 4;display:flex;flex-direction:column;align-self:start;min-width:0;height:auto;margin-top:0;border:1px solid var(--line);background:var(--paper);overflow:hidden}
+#design .design-case[data-gallery-shape="portrait"],#instagram .design-case[data-gallery-shape="portrait"]{grid-column:span 3}
+#design .design-case[data-gallery-shape="wide"],#instagram .design-case[data-gallery-shape="wide"]{grid-column:span 6}
+#design .design-case:nth-child(even),#instagram .design-case:nth-child(even){margin-top:0}
+.design-case[hidden]{display:none}
+.case-gallery{position:relative;min-width:0;aspect-ratio:var(--case-gallery-ratio,4/3);overflow:hidden;background:#f4f0e9}
+.case-gallery-track{display:flex;width:100%;height:100%;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-behavior:smooth;overscroll-behavior-x:contain;scrollbar-width:none;touch-action:pan-x;outline-offset:-4px}
+.case-gallery-track::-webkit-scrollbar{display:none}
+.case-gallery-track>.art,.case-gallery-video{display:block;flex:0 0 100%;width:100%;height:100%;scroll-snap-align:start;background:#f4f0e9}
+.case-gallery-track>.art{box-shadow:none!important}
+.case-gallery-track>.art img{width:100%;height:100%;object-fit:contain;transition:transform .5s ease}
+.case-gallery-track>.art:hover img{transform:scale(1.025)}
+.case-gallery-video{display:grid;place-items:center;background:#111}
+.case-gallery-video .video-item{width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;margin:0}
+.case-gallery-video video{display:block;width:100%;height:100%;max-height:none;object-fit:contain;background:#111}
+.case-gallery-video figcaption{position:absolute;left:-9999px}
+.case-gallery-hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);max-width:calc(100% - 24px);padding:8px 11px;border:1px solid #ffffff70;border-radius:999px;background:#17140fcc;backdrop-filter:blur(8px);pointer-events:none}
+.case-gallery-dots{display:flex;align-items:center;justify-content:center;gap:6px}
+.case-gallery-dot{display:block;width:7px;height:7px;border-radius:50%;background:#ffffff80;transition:width .2s ease,background-color .2s ease}
+.case-gallery-dot.is-active{width:18px;border-radius:999px;background:#fff}
+.case-gallery-track{cursor:grab;user-select:none;-webkit-user-select:none}
+.case-gallery-track.is-dragging{cursor:grabbing;scroll-snap-type:none}
+.case-gallery-track>.art img{-webkit-user-drag:none;user-select:none}
+#design .case-copy,#instagram .case-copy{flex:0 0 auto;padding:16px 18px 20px}
+.case-copy h3{font-size:clamp(1.25rem,2vw,1.65rem)}
+@media(max-width:1000px){
+ #design .design-grid,#instagram .design-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .case-size-group{grid-template-columns:repeat(6,minmax(0,1fr))}
+ #design .design-case,#instagram .design-case{grid-column:span 3}
+ #design .design-case[data-gallery-shape="portrait"],#instagram .design-case[data-gallery-shape="portrait"]{grid-column:span 2}
+ #design .design-case[data-gallery-shape="wide"],#instagram .design-case[data-gallery-shape="wide"]{grid-column:span 6}
+}
+@media(max-width:700px){
+ #design .design-grid,#instagram .design-grid{grid-template-columns:minmax(0,1fr);gap:22px}
+ .case-size-group{grid-template-columns:minmax(0,1fr);gap:22px}
+ #design .design-case,#instagram .design-case,#design .design-case[data-gallery-shape],#instagram .design-case[data-gallery-shape]{grid-column:span 1}
+ #design .case-gallery,#instagram .case-gallery{aspect-ratio:var(--case-gallery-ratio,4/3)}
+ #design .case-copy,#instagram .case-copy{padding:14px 16px 18px}
+}
+@media(prefers-reduced-motion:reduce){.case-gallery-track{scroll-behavior:auto}.case-gallery-track>.art img{transition:none}}
+</style>
+<link rel="stylesheet" href="./animation.css">
+<body id="top"><div class="scroll-progress" aria-hidden="true"></div><div class="vector-layer" aria-hidden="true">
+  <div class="float-card card-one"></div>
+  <div class="float-card card-two"></div>
+  <div class="float-card card-three"></div>
+</div><header><a class="brand" href="#top" aria-label="Портфолио, в начало"><svg viewBox="0 0 1572.093 546" fill="currentColor" role="img" aria-label="Авторский логотип" focusable="false"><path d="M296.512 0.5 C326.842 30.83 359.632 58.62 390.012 89 L390.512 248 L296.512 248 L296.012 116 L269.512 89.5 L141.512 89 L141.512 248 L48.512 248 L48.512 89 L1.512 89 L1.512 0 Z"/><path d="M445.423 209 L515.194 8.504 L554.479 8 C557.1 22.034 563.807 35.822 568.441 49.299 C580.114 83.246 591.707 117.213 603.703 151.047 C608.516 164.623 613.401 178.167 617.96 191.844 C619.875 197.589 622.389 203.016 623.57 209 L639.512 209 L639.512 248 L564.512 248 L564.512 209 L587.352 209 C583.276 196.877 576.809 184.569 574.482 172 L495.178 172.502 C491.174 184.513 484.864 196.581 482.464 209 L505.512 209 L505.512 248 L430.512 248 L430.512 209 Z M535.07 55.842 C528.71 70.11 524.73 85.847 519.789 100.668 C515.618 113.183 509.952 126.044 507.467 139 L562.349 139 Z"/><path d="M725.512 8 L725.006 46.488 L703.512 47 L704.012 197 C707.817 200.805 712.206 204.447 715.116 208.994 C722.105 208.919 757.661 210.021 761.509 208.205 C765.306 206.413 769.058 200.954 772.012 198 L772.512 47 L751.512 47 L751.512 8 L833.512 8 L833.006 46.487 L813.512 47 L813.012 211 L773.512 247.5 L702.512 247.5 C693.897 238.885 684.785 230.967 675.838 222.798 C671.572 218.902 668.037 214.061 663.012 211.12 L662.512 47 L643.512 47 L643.512 8 Z"/><path d="M934.512 8 L934.512 47 L908.512 47 L908.512 209 L965.512 209 L965.512 178 L1004.512 178 L1004.512 248 L846.512 248 L846.512 209 L866.512 209 L866.512 47 L846.512 47 L846.512 8 Z"/><path d="M1180.512 8 L1180.512 78 L1141.512 78 L1141.512 47 L1075.512 47 L1075.512 108 L1132.512 108 L1132.512 141 L1075.512 141 L1075.512 209 L1141.512 209 L1141.512 178 L1180.512 178 L1180.512 248 L1014.512 248 L1014.512 209 L1035.512 209 L1035.512 47 L1014.512 47 L1014.512 8 Z"/><path d="M1391.512 8 L1391.512 78 L1354.512 78 L1354.512 47 L1312.512 47 L1312.512 209 L1334.512 209 L1334.512 248 L1252.512 248 L1252.512 209 L1272.512 209 L1272.512 47 L1231.512 47 L1231.512 78 L1194.512 78 L1194.512 8 Z"/><path d="M1563.088 82.458 C1552.999 75.413 1534.683 64.331 1523.485 59.726 C1525.074 52.326 1531.521 41.515 1538.998 38.826 C1549.812 34.936 1566.799 43.442 1570.87 53.846 C1575.207 64.93 1566.916 72.928 1563.088 82.458 Z"/><path d="M1.087 269.5 L927.597 269.5 L1234.107 269.5 C1297.015 269.5 1360.013 270.516 1422.89 268.488 C1425.869 256.569 1427.156 244.03 1429.021 231.885 C1429.77 227.006 1429.807 221.243 1431.833 216.691 C1436.975 205.143 1444.97 194.245 1451.32 183.314 C1467.606 155.281 1483.802 127.179 1499.601 98.867 C1505.495 88.305 1513.313 78.091 1517.813 66.839 C1519.713 67.64 1524.89 69.127 1525.773 71.216 C1526.361 72.605 1513.211 94.963 1511.395 98.182 C1494.895 127.422 1478.221 156.824 1460.8 185.524 C1457.828 190.421 1442.066 215.139 1444.402 219.166 C1445.552 221.15 1448.81 220.5 1450.684 220.5 C1471.068 184.479 1492.49 149.072 1512.59 112.887 C1519.41 100.609 1528.368 88.849 1533.844 75.898 L1542.392 80.241 C1535.612 93.799 1527.252 106.604 1519.686 119.717 C1507.46 140.907 1495.922 162.57 1483.222 183.478 C1478.068 191.963 1473.296 200.652 1468.349 209.263 C1465.713 213.852 1461.789 218.641 1460.248 223.756 C1459.664 225.693 1460.071 228.058 1460.206 230.026 C1462.098 229.868 1465.272 230.173 1466.907 228.978 C1470.231 226.548 1482.478 201.881 1485.848 196.446 C1500.551 172.73 1513.815 147.996 1527.66 123.763 C1534.964 110.979 1544.457 98.213 1549.935 84.539 C1552.69 86.465 1555.283 87.945 1558.412 89.199 C1542.677 120.671 1522.802 150.175 1505.612 180.848 C1498.088 194.274 1490.123 207.437 1482.61 220.851 C1479.126 227.071 1476.118 235.429 1471.3 240.685 C1464.136 248.501 1453.643 254.212 1445.332 260.779 C1438.773 265.962 1432.253 272.697 1424.559 276.19 C1420.527 278.019 1363.188 276.5 1353.932 276.5 L1177.677 276.5 L558.158 276.5 L185.646 276.5 L43.142 276.5 C37.795 276.5 3.238 277.513 1.122 275.964 C-0.972 274.431 0.375 271.365 1.087 269.5 Z M1440.527 229.881 L1434.379 258.615 C1441.094 251.957 1448.979 243.116 1457.219 238.487 C1451.715 235.445 1446.737 231.311 1440.527 229.881 Z"/><path d="M596.512 296 L596.512 366 L557.512 366 L557.512 335 L491.512 335 L491.512 396 L548.512 396 L548.512 429 L491.512 429 L491.512 497 L557.512 497 L557.512 466 L596.512 466 L596.512 536 L430.512 536 L430.512 497 L451.512 497 L451.512 335 L430.512 335 L430.512 296 Z"/><path d="M689.512 466 L690.012 486 L701.512 496.5 L747.512 496.5 C751.146 492.866 754.573 488.74 759.012 486.102 L759.012 445 L747.512 433.5 L686.512 432.5 C674.476 420.464 662.002 408.99 650.012 397 L650.012 333 L686.512 296.5 L762.512 296.5 C768.016 302.004 797.606 329.737 798.884 334.455 C800.863 341.759 799.384 357.795 799.512 366 L759.512 366 C759.402 361.596 760.461 349.52 758.707 345.973 C756.822 342.165 751.504 338.492 748.512 335.5 L701.777 335.5 C697.672 338.933 693.823 342.189 690.012 346 L690.012 385 C693.395 388.383 697.053 393.417 701.603 395.257 C705.356 396.773 711.709 395.673 715.752 395.741 L760.512 396.5 C773.041 409.029 786.459 420.447 799.012 433 L799.012 499 C787.013 510.999 775.441 523.571 763.512 535.5 L688.512 535.5 C676.016 523.004 662.498 511.486 650.012 499 L649.512 466 Z"/><path d="M929.512 296 L929.512 335 L909.512 335 L909.512 497 L929.512 497 L929.512 536 L847.512 536 L847.512 497 L867.512 497 L867.512 335 L847.512 335 L847.512 296 Z"/><path d="M1018.512 296.5 L1091.512 296.5 C1096.58 301.568 1128.589 331.926 1129.809 335.217 C1131.792 340.568 1130.404 359.304 1130.512 366 L1090.512 366 C1090.411 361.948 1091.388 348.824 1089.611 345.797 C1087.385 342.004 1082.614 338.602 1079.512 335.5 L1031.512 335.5 L1021.012 346 L1021.012 486 L1031.512 496.5 L1090.512 497 L1090.512 429 L1055.512 429 L1055.512 396 L1130.512 396 L1130.512 536 L1019.512 535.5 C1006.361 522.37 992.215 510.203 979.012 497 L979.012 334 C991.823 321.19 1005.645 309.367 1018.512 296.5 Z"/><path d="M1238.25 296 C1244.084 310.199 1253.052 323.504 1260.454 336.923 C1274.038 361.551 1286.927 386.531 1300.591 411.116 C1306.985 422.619 1319.975 442.255 1323.569 454 L1324.512 453.943 L1324.512 335 L1305.018 334.487 L1304.512 296 L1382.512 296 L1382.512 335 L1363.512 335 L1363.512 536 L1325.292 536 C1317.919 525.602 1312.558 513.364 1306.561 502.12 C1295.083 480.602 1283.482 458.932 1271.359 437.754 C1263.124 423.368 1255.388 408.7 1247.54 394.083 C1244.63 388.661 1240.078 382.976 1238.514 377.009 L1237.521 377 L1237.512 497 L1257.512 497 L1257.512 536 L1179.512 536 L1179.512 497 L1198.512 497 L1198.512 335 L1179.512 335 L1179.512 296 Z"/><path d="M48.512 458 L48.512 298 L142.512 298 L142.512 458 L269.512 457.5 L296.012 431 L296.512 298 L390.512 298 L390.012 459.012 C359.977 488.593 327.337 515.675 297.512 545.5 L1.512 546 L1.512 458 Z"/></svg></a><nav aria-label="Навигация"><a href="#design"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5 5 5M4 20l5-1L20 8l-4-4L5 15z"/></svg><span>Дизайн</span></a><a href="#instagram"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="18" cy="6" r="1" fill="currentColor" stroke="none"/></svg><span>Instagram</span></a><a href="#works"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg><span>Веб</span></a><a href="#lessons"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h5a4 4 0 0 1 4 4v11a4 4 0 0 0-4-4H3zm18 0h-5a4 4 0 0 0-4 4v11a4 4 0 0 1 4-4h5z"/></svg><span>Уроки</span></a><a href="#about"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/></svg><span>Обо мне</span></a><a href="#contact"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v14H3z M3 6l9 7 9-7"/></svg><span>Связаться</span></a></nav><div class="languages" role="group" aria-label="Тіл / Язык" data-active="kk"><button type="button" data-language="kk" lang="kk" aria-pressed="false">ҚАЗ</button><button type="button" data-language="ru" lang="ru" aria-pressed="true">РУС</button></div></header><main><div class="hero"><h1>Избранные <span>работы</span></h1><p>Создаю сайты в соответствии с государственными требованиями.</p><a class="button" href="#design">К работам ↓</a></div><div class="ticker" aria-label="Бегущая строка" aria-live="off"><div class="ticker-track"><div class="ticker-group"><span>Дизайн</span><span class="separator" aria-hidden="true"></span><span>Веб-проекты</span><span class="separator" aria-hidden="true"></span><span>Интерактивные уроки</span><span class="separator" aria-hidden="true"></span><span>Дизайн</span><span class="separator" aria-hidden="true"></span><span>Веб-проекты</span><span class="separator" aria-hidden="true"></span><span>Интерактивные уроки</span><span class="separator" aria-hidden="true"></span></div><div class="ticker-group" aria-hidden="true"><span>Дизайн</span><span class="separator" aria-hidden="true"></span><span>Веб-проекты</span><span class="separator" aria-hidden="true"></span><span>Интерактивные уроки</span><span class="separator" aria-hidden="true"></span><span>Дизайн</span><span class="separator" aria-hidden="true"></span><span>Веб-проекты</span><span class="separator" aria-hidden="true"></span><span>Интерактивные уроки</span><span class="separator" aria-hidden="true"></span></div></div></div><section id="design"><h2>Дизайн</h2><div class="filters" role="group" aria-label="Фильтр работ"><button type="button" class="chip" data-filter="all" aria-pressed="true"><span>Все</span></button><button type="button" class="chip" data-filter="identity" aria-pressed="false"><span>Айдентика</span></button><button type="button" class="chip" data-filter="poster" aria-pressed="false"><span>Постер</span></button><button type="button" class="chip" data-filter="pack" aria-pressed="false"><span>Упаковка</span></button><button type="button" class="chip" data-filter="menu" aria-pressed="false"><span>Меню Texas</span></button><button type="button" class="chip" data-filter="print" aria-pressed="false"><span>Печать</span></button></div><div class="design-grid"><article class="design-case" data-cat="print"><div class="case-gallery"><div class="case-gallery-track" tabindex="0" role="region" aria-label="Галерея работ"><a href="portfolio-assets/organized/standalone-booklet/01.jpg" class="art"><img src="portfolio-assets/organized/standalone-booklet/01.jpg" alt="Буклет" loading="lazy" decoding="async"></a></div></div><div class="case-copy"><h3>Буклет</h3><p>Отдельный макет буклета</p><div class="tags"><span>Печать</span></div></div></article><article class="design-case" data-cat="print"><div class="case-gallery"><div class="case-gallery-track" tabindex="0" role="region" aria-label="Галерея работ"><a href="portfolio-assets/organized/standalone-calendar/01.jpg" class="art"><img src="portfolio-assets/organized/standalone-calendar/01.jpg" alt="Күнделік" loading="lazy" decoding="async"></a></div></div><div class="case-copy"><h3>Күнделік</h3><p>Отдельный макет күнделігі</p><div class="tags"><span>Печать</span></div></div></article><article class="design-case" data-cat="poster"><div class="case-gallery"><div class="case-gallery-track" tabindex="0" role="region" aria-label="Галерея работ"><a href="portfolio-assets/organized/standalone-discount/01.jpg" class="art"><img src="portfolio-assets/organized/standalone-discount/01.jpg" alt="Скидочная акция" loading="lazy" decoding="async"></a></div></div><div class="case-copy"><h3>Скидочная акция</h3><p>Отдельный макет скидочной акции</p><div class="tags"><span>Постер</span><span>Графика</span></div></div></article><article class="design-case" data-cat="pack"><div class="case-gallery"><div class="case-gallery-track" tabindex="0" role="region" aria-label="Галерея работ"><a href="portfolio-assets/organized/bal-packaging/01.jpg" class="art"><img src="portfolio-assets/organized/bal-packaging/01.jpg" alt="Бал упаковка" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/bal-packaging/02.jpg" class="art"><img src="portfolio-assets/organized/bal-packaging/02.jpg" alt="Бал упаковка — макет 2" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/bal-packaging/03.jpg" class="art"><img src="portfolio-assets/organized/bal-packaging/03.jpg" alt="Бал упаковка — макет 3" loading="lazy" decoding="async"></a></div><div class="case-gallery-hint" aria-hidden="true"><span class="case-gallery-dots"></span></div></div><div class="case-copy"><h3>Бал упаковка</h3><p>Дизайн упаковки для продуктов из мёда</p><div class="tags"><span>Упаковка</span><span>Печать</span></div></div></article><article class="design-case" data-cat="identity"><div class="case-gallery"><div class="case-gallery-track" tabindex="0" role="region" aria-label="Галерея работ"><a href="portfolio-assets/organized/olja-stroy/01.jpg" class="art"><img src="portfolio-assets/organized/olja-stroy/01.jpg" alt="Olja Stroy" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/olja-stroy/02.jpg" class="art"><img src="portfolio-assets/organized/olja-stroy/02.jpg" alt="Olja Stroy — макет 2" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/olja-stroy/03.jpg" class="art"><img src="portfolio-assets/organized/olja-stroy/03.jpg" alt="Olja Stroy — макет 3" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/olja-stroy/04.jpg" class="art"><img src="portfolio-assets/organized/olja-stroy/04.jpg" alt="Olja Stroy — макет 4" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/olja-stroy/05.jpg" class="art"><img src="portfolio-assets/organized/olja-stroy/05.jpg" alt="Olja Stroy — макет 5" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/olja-stroy/06.jpg" class="art"><img src="portfolio-assets/organized/olja-stroy/06.jpg" alt="Olja Stroy — макет 6" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/olja-stroy/07.jpg" class="art"><img src="portfolio-assets/organized/olja-stroy/07.jpg" alt="Olja Stroy — макет 7" loading="lazy" decoding="async"></a></div><div class="case-gallery-hint" aria-hidden="true"><span class="case-gallery-dots"></span></div></div><div class="case-copy"><h3>Olja Stroy</h3><p>Айдентика строительного магазина</p><div class="tags"><span>Брендинг</span><span>Мерч</span></div></div></article><article class="design-case" data-cat="menu print"><div class="case-gallery"><div class="case-gallery-track" tabindex="0" role="region" aria-label="Галерея работ"><a href="portfolio-assets/organized/texas-menu/01.jpg" class="art"><img src="portfolio-assets/organized/texas-menu/01.jpg" alt="Texas" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/texas-menu/02.jpg" class="art"><img src="portfolio-assets/organized/texas-menu/02.jpg" alt="Texas — макет 2" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/texas-menu/03.jpg" class="art"><img src="portfolio-assets/organized/texas-menu/03.jpg" alt="Texas — макет 3" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/texas-menu/04.jpg" class="art"><img src="portfolio-assets/organized/texas-menu/04.jpg" alt="Texas — макет 4" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/texas-menu/05.jpg" class="art"><img src="portfolio-assets/organized/texas-menu/05.jpg" alt="Texas — макет 5" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/texas-menu/06.jpg" class="art"><img src="portfolio-assets/organized/texas-menu/06.jpg" alt="Texas — макет 6" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/texas-menu/07.jpg" class="art"><img src="portfolio-assets/organized/texas-menu/07.jpg" alt="Texas — макет 7" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/texas-menu/08.jpg" class="art"><img src="portfolio-assets/organized/texas-menu/08.jpg" alt="Texas — макет 8" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/texas-menu/09.jpg" class="art"><img src="portfolio-assets/organized/texas-menu/09.jpg" alt="Texas — макет 9" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/texas-menu/10.jpg" class="art"><img src="portfolio-assets/organized/texas-menu/10.jpg" alt="Texas — макет 10" loading="lazy" decoding="async"></a></div><div class="case-gallery-hint" aria-hidden="true"><span class="case-gallery-dots"></span></div></div><div class="case-copy"><h3>Texas</h3><p>Меню и рекламные материалы ресторана Texas</p><div class="tags"><span>Меню</span><span>Печать</span></div></div></article><article class="design-case" data-cat="identity"><div class="case-gallery"><div class="case-gallery-track" tabindex="0" role="region" aria-label="Галерея работ"><a href="portfolio-assets/organized/ainaline/01.jpg" class="art"><img src="portfolio-assets/organized/ainaline/01.jpg" alt="AinaLine" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/ainaline/02.jpg" class="art"><img src="portfolio-assets/organized/ainaline/02.jpg" alt="AinaLine — макет 2" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/ainaline/03.jpg" class="art"><img src="portfolio-assets/organized/ainaline/03.jpg" alt="AinaLine — макет 3" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/ainaline/04.jpg" class="art"><img src="portfolio-assets/organized/ainaline/04.jpg" alt="AinaLine — макет 4" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/ainaline/05.jpg" class="art"><img src="portfolio-assets/organized/ainaline/05.jpg" alt="AinaLine — макет 5" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/ainaline/06.jpg" class="art"><img src="portfolio-assets/organized/ainaline/06.jpg" alt="AinaLine — макет 6" loading="lazy" decoding="async"></a></div><div class="case-gallery-hint" aria-hidden="true"><span class="case-gallery-dots"></span></div></div><div class="case-copy"><h3>AinaLine</h3><p>Фирменный стиль и рекламные макеты</p><div class="tags"><span>Брендинг</span><span>Печать</span></div></div></article><article class="design-case" data-cat="identity"><div class="case-gallery"><div class="case-gallery-track" tabindex="0" role="region" aria-label="Галерея работ"><a href="portfolio-assets/organized/azamat-mfc/01.jpg" class="art"><img src="portfolio-assets/organized/azamat-mfc/01.jpg" alt="Azamat MFC" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/azamat-mfc/02.jpg" class="art"><img src="portfolio-assets/organized/azamat-mfc/02.jpg" alt="Azamat MFC — макет 2" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/azamat-mfc/03.jpg" class="art"><img src="portfolio-assets/organized/azamat-mfc/03.jpg" alt="Azamat MFC — макет 3" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/azamat-mfc/04.jpg" class="art"><img src="portfolio-assets/organized/azamat-mfc/04.jpg" alt="Azamat MFC — макет 4" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/azamat-mfc/05.jpg" class="art"><img src="portfolio-assets/organized/azamat-mfc/05.jpg" alt="Azamat MFC — макет 5" loading="lazy" decoding="async"></a><div class="case-gallery-video"><figure class="video-item"><video controls preload="none" aria-label="Видео Azamat MFC"><source src="portfolio-assets/organized/azamat-mfc/intro.mp4" type="video/mp4">Ваш браузер не поддерживает видео.</video><figcaption>Видео Azamat MFC</figcaption></figure></div></div><div class="case-gallery-hint" aria-hidden="true"><span class="case-gallery-dots"></span></div></div><div class="case-copy"><h3>Azamat MFC</h3><p>Эмблема, форма и атрибутика футбольного клуба</p><div class="tags"><span>Айдентика</span><span>Мерч</span></div></div></article><article class="design-case" data-cat="identity"><div class="case-gallery"><div class="case-gallery-track" tabindex="0" role="region" aria-label="Галерея работ"><a href="portfolio-assets/organized/baq-travel/01.jpg" class="art"><img src="portfolio-assets/organized/baq-travel/01.jpg" alt="BAQ Travel" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/baq-travel/02.jpg" class="art"><img src="portfolio-assets/organized/baq-travel/02.jpg" alt="BAQ Travel — макет 2" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/baq-travel/03.jpg" class="art"><img src="portfolio-assets/organized/baq-travel/03.jpg" alt="BAQ Travel — макет 3" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/baq-travel/04.jpg" class="art"><img src="portfolio-assets/organized/baq-travel/04.jpg" alt="BAQ Travel — макет 4" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/baq-travel/05.jpg" class="art"><img src="portfolio-assets/organized/baq-travel/05.jpg" alt="BAQ Travel — макет 5" loading="lazy" decoding="async"></a></div><div class="case-gallery-hint" aria-hidden="true"><span class="case-gallery-dots"></span></div></div><div class="case-copy"><h3>BAQ Travel</h3><p>Фирменный стиль туристического бренда</p><div class="tags"><span>Брендинг</span><span>Мерч</span></div></div></article><article class="design-case" data-cat="identity"><div class="case-gallery"><div class="case-gallery-track" tabindex="0" role="region" aria-label="Галерея работ"><a href="portfolio-assets/organized/damiwear/01.jpg" class="art"><img src="portfolio-assets/organized/damiwear/01.jpg" alt="Dami Wear" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/damiwear/02.jpg" class="art"><img src="portfolio-assets/organized/damiwear/02.jpg" alt="Dami Wear — макет 2" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/damiwear/03.png" class="art"><img src="portfolio-assets/organized/damiwear/03.png" alt="Dami Wear — макет 3" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/damiwear/04.png" class="art"><img src="portfolio-assets/organized/damiwear/04.png" alt="Dami Wear — макет 4" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/damiwear/05.png" class="art"><img src="portfolio-assets/organized/damiwear/05.png" alt="Dami Wear — макет 5" loading="lazy" decoding="async"></a></div><div class="case-gallery-hint" aria-hidden="true"><span class="case-gallery-dots"></span></div></div><div class="case-copy"><h3>Dami Wear</h3><p>Айдентика бренда одежды и рекламные материалы</p><div class="tags"><span>Брендинг</span><span>Упаковка</span></div></div></article><article class="design-case" data-cat="identity"><div class="case-gallery"><div class="case-gallery-track" tabindex="0" role="region" aria-label="Галерея работ"><a href="portfolio-assets/organized/doit-zangar/01.jpg" class="art"><img src="portfolio-assets/organized/doit-zangar/01.jpg" alt="Doit Zangar" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/doit-zangar/02.jpg" class="art"><img src="portfolio-assets/organized/doit-zangar/02.jpg" alt="Doit Zangar — макет 2" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/doit-zangar/03.jpg" class="art"><img src="portfolio-assets/organized/doit-zangar/03.jpg" alt="Doit Zangar — макет 3" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/doit-zangar/04.jpg" class="art"><img src="portfolio-assets/organized/doit-zangar/04.jpg" alt="Doit Zangar — макет 4" loading="lazy" decoding="async"></a></div><div class="case-gallery-hint" aria-hidden="true"><span class="case-gallery-dots"></span></div></div><div class="case-copy"><h3>Doit Zangar</h3><p>Айдентика и макеты бренда</p><div class="tags"><span>Брендинг</span><span>Печать</span></div></div></article><article class="design-case" data-cat="identity"><div class="case-gallery"><div class="case-gallery-track" tabindex="0" role="region" aria-label="Галерея работ"><a href="portfolio-assets/organized/erkin-education/01.jpg" class="art"><img src="portfolio-assets/organized/erkin-education/01.jpg" alt="Erkin Education" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/erkin-education/02.jpg" class="art"><img src="portfolio-assets/organized/erkin-education/02.jpg" alt="Erkin Education — макет 2" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/erkin-education/03.jpg" class="art"><img src="portfolio-assets/organized/erkin-education/03.jpg" alt="Erkin Education — макет 3" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/erkin-education/04.jpg" class="art"><img src="portfolio-assets/organized/erkin-education/04.jpg" alt="Erkin Education — макет 4" loading="lazy" decoding="async"></a></div><div class="case-gallery-hint" aria-hidden="true"><span class="case-gallery-dots"></span></div></div><div class="case-copy"><h3>Erkin Education</h3><p>Фирменный стиль образовательного центра</p><div class="tags"><span>Брендинг</span><span>Печать</span></div></div></article><article class="design-case" data-cat="identity"><div class="case-gallery"><div class="case-gallery-track" tabindex="0" role="region" aria-label="Галерея работ"><a href="portfolio-assets/organized/lilya-flowers/01.jpg" class="art"><img src="portfolio-assets/organized/lilya-flowers/01.jpg" alt="Lilya Flowers" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/lilya-flowers/02.jpg" class="art"><img src="portfolio-assets/organized/lilya-flowers/02.jpg" alt="Lilya Flowers — макет 2" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/lilya-flowers/03.jpg" class="art"><img src="portfolio-assets/organized/lilya-flowers/03.jpg" alt="Lilya Flowers — макет 3" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/lilya-flowers/04.jpg" class="art"><img src="portfolio-assets/organized/lilya-flowers/04.jpg" alt="Lilya Flowers — макет 4" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/lilya-flowers/05.jpg" class="art"><img src="portfolio-assets/organized/lilya-flowers/05.jpg" alt="Lilya Flowers — макет 5" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/lilya-flowers/06.jpg" class="art"><img src="portfolio-assets/organized/lilya-flowers/06.jpg" alt="Lilya Flowers — макет 6" loading="lazy" decoding="async"></a></div><div class="case-gallery-hint" aria-hidden="true"><span class="case-gallery-dots"></span></div></div><div class="case-copy"><h3>Lilya Flowers</h3><p>Айдентика цветочного магазина</p><div class="tags"><span>Брендинг</span><span>Упаковка</span></div></div></article><article class="design-case" data-cat="identity"><div class="case-gallery"><div class="case-gallery-track" tabindex="0" role="region" aria-label="Галерея работ"><a href="portfolio-assets/organized/magistr/01.jpg" class="art"><img src="portfolio-assets/organized/magistr/01.jpg" alt="Magistr" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/magistr/02.jpg" class="art"><img src="portfolio-assets/organized/magistr/02.jpg" alt="Magistr — макет 2" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/magistr/03.jpg" class="art"><img src="portfolio-assets/organized/magistr/03.jpg" alt="Magistr — макет 3" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/magistr/04.jpg" class="art"><img src="portfolio-assets/organized/magistr/04.jpg" alt="Magistr — макет 4" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/magistr/05.jpg" class="art"><img src="portfolio-assets/organized/magistr/05.jpg" alt="Magistr — макет 5" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/magistr/06.jpg" class="art"><img src="portfolio-assets/organized/magistr/06.jpg" alt="Magistr — макет 6" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/magistr/07.jpg" class="art"><img src="portfolio-assets/organized/magistr/07.jpg" alt="Magistr — макет 7" loading="lazy" decoding="async"></a></div><div class="case-gallery-hint" aria-hidden="true"><span class="case-gallery-dots"></span></div></div><div class="case-copy"><h3>Magistr</h3><p>Фирменный стиль и рекламные материалы</p><div class="tags"><span>Брендинг</span><span>Печать</span></div></div></article><article class="design-case" data-cat="identity"><div class="case-gallery"><div class="case-gallery-track" tabindex="0" role="region" aria-label="Галерея работ"><a href="portfolio-assets/organized/n-stroy/01.jpg" class="art"><img src="portfolio-assets/organized/n-stroy/01.jpg" alt="N строй" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/n-stroy/02.jpg" class="art"><img src="portfolio-assets/organized/n-stroy/02.jpg" alt="N строй — макет 2" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/n-stroy/03.jpg" class="art"><img src="portfolio-assets/organized/n-stroy/03.jpg" alt="N строй — макет 3" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/n-stroy/04.jpg" class="art"><img src="portfolio-assets/organized/n-stroy/04.jpg" alt="N строй — макет 4" loading="lazy" decoding="async"></a></div><div class="case-gallery-hint" aria-hidden="true"><span class="case-gallery-dots"></span></div></div><div class="case-copy"><h3>N строй</h3><p>Айдентика строительной компании</p><div class="tags"><span>Брендинг</span><span>Мерч</span></div></div></article><article class="design-case" data-cat="identity"><div class="case-gallery"><div class="case-gallery-track" tabindex="0" role="region" aria-label="Галерея работ"><a href="portfolio-assets/organized/olja-rugs/01.jpg" class="art"><img src="portfolio-assets/organized/olja-rugs/01.jpg" alt="Olja Rugs" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/olja-rugs/02.jpg" class="art"><img src="portfolio-assets/organized/olja-rugs/02.jpg" alt="Olja Rugs — макет 2" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/olja-rugs/03.jpg" class="art"><img src="portfolio-assets/organized/olja-rugs/03.jpg" alt="Olja Rugs — макет 3" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/olja-rugs/04.jpg" class="art"><img src="portfolio-assets/organized/olja-rugs/04.jpg" alt="Olja Rugs — макет 4" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/olja-rugs/05.jpg" class="art"><img src="portfolio-assets/organized/olja-rugs/05.jpg" alt="Olja Rugs — макет 5" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/olja-rugs/06.jpg" class="art"><img src="portfolio-assets/organized/olja-rugs/06.jpg" alt="Olja Rugs — макет 6" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/olja-rugs/07.jpg" class="art"><img src="portfolio-assets/organized/olja-rugs/07.jpg" alt="Olja Rugs — макет 7" loading="lazy" decoding="async"></a></div><div class="case-gallery-hint" aria-hidden="true"><span class="case-gallery-dots"></span></div></div><div class="case-copy"><h3>Olja Rugs</h3><p>Айдентика бренда ковров</p><div class="tags"><span>Брендинг</span><span>Печать</span></div></div></article><article class="design-case" data-cat="identity"><div class="case-gallery"><div class="case-gallery-track" tabindex="0" role="region" aria-label="Галерея работ"><a href="portfolio-assets/organized/qazaq-style/01.jpg" class="art"><img src="portfolio-assets/organized/qazaq-style/01.jpg" alt="Qazaq Style" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/qazaq-style/02.jpg" class="art"><img src="portfolio-assets/organized/qazaq-style/02.jpg" alt="Qazaq Style — макет 2" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/qazaq-style/03.jpg" class="art"><img src="portfolio-assets/organized/qazaq-style/03.jpg" alt="Qazaq Style — макет 3" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/qazaq-style/04.jpg" class="art"><img src="portfolio-assets/organized/qazaq-style/04.jpg" alt="Qazaq Style — макет 4" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/qazaq-style/05.jpg" class="art"><img src="portfolio-assets/organized/qazaq-style/05.jpg" alt="Qazaq Style — макет 5" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/qazaq-style/06.jpg" class="art"><img src="portfolio-assets/organized/qazaq-style/06.jpg" alt="Qazaq Style — макет 6" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/qazaq-style/07.jpg" class="art"><img src="portfolio-assets/organized/qazaq-style/07.jpg" alt="Qazaq Style — макет 7" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/qazaq-style/08.jpg" class="art"><img src="portfolio-assets/organized/qazaq-style/08.jpg" alt="Qazaq Style — макет 8" loading="lazy" decoding="async"></a></div><div class="case-gallery-hint" aria-hidden="true"><span class="case-gallery-dots"></span></div></div><div class="case-copy"><h3>Qazaq Style</h3><p>Национальные мотивы в фирменном стиле и мерче</p><div class="tags"><span>Брендинг</span><span>Мерч</span></div></div></article><article class="design-case" data-cat="identity"><div class="case-gallery"><div class="case-gallery-track" tabindex="0" role="region" aria-label="Галерея работ"><a href="portfolio-assets/organized/sushi-bros/01.jpg" class="art"><img src="portfolio-assets/organized/sushi-bros/01.jpg" alt="Sushi Bros" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/sushi-bros/02.jpg" class="art"><img src="portfolio-assets/organized/sushi-bros/02.jpg" alt="Sushi Bros — макет 2" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/sushi-bros/03.jpg" class="art"><img src="portfolio-assets/organized/sushi-bros/03.jpg" alt="Sushi Bros — макет 3" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/sushi-bros/04.jpg" class="art"><img src="portfolio-assets/organized/sushi-bros/04.jpg" alt="Sushi Bros — макет 4" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/sushi-bros/05.jpg" class="art"><img src="portfolio-assets/organized/sushi-bros/05.jpg" alt="Sushi Bros — макет 5" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/sushi-bros/06.jpg" class="art"><img src="portfolio-assets/organized/sushi-bros/06.jpg" alt="Sushi Bros — макет 6" loading="lazy" decoding="async"></a></div><div class="case-gallery-hint" aria-hidden="true"><span class="case-gallery-dots"></span></div></div><div class="case-copy"><h3>Sushi Bros</h3><p>Айдентика ресторана и упаковка</p><div class="tags"><span>Брендинг</span><span>Упаковка</span></div></div></article><article class="design-case" data-cat="identity"><div class="case-gallery"><div class="case-gallery-track" tabindex="0" role="region" aria-label="Галерея работ"><a href="portfolio-assets/organized/zoya/01.jpg" class="art"><img src="portfolio-assets/organized/zoya/01.jpg" alt="ZOYA music store" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/zoya/02.jpg" class="art"><img src="portfolio-assets/organized/zoya/02.jpg" alt="ZOYA music store — макет 2" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/zoya/03.jpg" class="art"><img src="portfolio-assets/organized/zoya/03.jpg" alt="ZOYA music store — макет 3" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/zoya/04.jpg" class="art"><img src="portfolio-assets/organized/zoya/04.jpg" alt="ZOYA music store — макет 4" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/zoya/05.jpg" class="art"><img src="portfolio-assets/organized/zoya/05.jpg" alt="ZOYA music store — макет 5" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/zoya/06.jpg" class="art"><img src="portfolio-assets/organized/zoya/06.jpg" alt="ZOYA music store — макет 6" loading="lazy" decoding="async"></a><a href="portfolio-assets/organized/zoya/07.jpg" class="art"><img src="portfolio-assets/organized/zoya/07.jpg" alt="ZOYA music store — макет 7" loading="lazy" decoding="async"></a></div><div class="case-gallery-hint" aria-hidden="true"><span class="case-gallery-dots"></span></div></div><div class="case-copy"><h3>ZOYA music store</h3><p>Айдентика музыкального магазина</p><div class="tags"><span>Брендинг</span><span>Печать</span></div></div></article></div></section><section id="instagram"><h2>Оформление Instagram</h2><p class="instagram-intro">Визуальная сетка и публикации для Instagram-профилей.</p><div class="design-grid"><article class="design-case" data-cat="ui"><div class="case-gallery"><div class="case-gallery-track" tabindex="0" role="region" aria-label="Галерея работ"><a href="portfolio-assets/organized/standalone-zein-instagram/01.jpg" class="art"><img src="portfolio-assets/organized/standalone-zein-instagram/01.jpg" alt="Сетка Instagram для Зейін" loading="lazy" decoding="async"></a></div></div><div class="case-copy"><h3>Зейін</h3><p>Отдельная сетка публикаций Instagram</p><div class="tags"><span>Instagram</span><span>Айдентика</span></div></div></article><article class="design-case" data-cat="poster"><div class="case-gallery"><div class="case-gallery-track" tabindex="0" role="region" aria-label="Галерея работ"><a href="portfolio-assets/organized/standalone-poster/01.jpg" class="art"><img src="portfolio-assets/organized/standalone-poster/01.jpg" alt="Постер" loading="lazy" decoding="async"></a></div></div><div class="case-copy"><h3>Постер</h3><p>Рекламный постер</p><div class="tags"><span>Постер</span><span>Графика</span></div></div></article><article class="design-case" data-cat="poster"><div class="case-gallery"><div class="case-gallery-track" tabindex="0" role="region" aria-label="Галерея работ"><a href="portfolio-assets/organized/standalone-football-poster/01.jpg" class="art"><img src="portfolio-assets/organized/standalone-football-poster/01.jpg" alt="Футбольный постер" loading="lazy" decoding="async"></a></div></div><div class="case-copy"><h3>Футбольный постер</h3><p>Афиша KGFK Cup для Azamat MFC</p><div class="tags"><span>Постер</span><span>Графика</span></div></div></article></div></section><section id="works"><h2><svg class="section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg>Веб-проекты</h2><div class="grid">
+<article class="online-project"><div class="web-preview"><div class="preview-bar"><span aria-hidden="true">● ● ●</span><span class="pb-title">Söz Örnegi</span></div><div class="preview-view"><iframe src="https://soz-ornegi.app/" title="Söz Örnegi" loading="lazy" tabindex="-1" inert></iframe><a class="preview-link" href="https://soz-ornegi.app/" aria-label="Открыть сайт Söz Örnegi"><span>Открыть сайт ↗</span></a></div></div><h3>Söz Örnegi</h3><p>Научно-методическая ИТ-платформа и корпус казахской литературы. Систематизирует образную лексику, выразительные средства и особенности функциональных стилей для цифрового анализа текстов и обучения.</p></article>
+<article class="online-project"><div class="web-preview"><div class="preview-bar"><span aria-hidden="true">● ● ●</span><span class="pb-title">«Каусар»</span></div><div class="preview-view"><iframe src="https://kausar-bobekjai.edu.kz/" title="«Каусар»" loading="lazy" tabindex="-1" inert></iframe><a class="preview-link" href="https://kausar-bobekjai.edu.kz/" aria-label="Открыть сайт «Каусар»"><span>Открыть сайт ↗</span></a></div></div><h3>«Каусар»</h3><p>Сайт детского сада «Каусар» с информацией об учреждении.</p></article>
+<article class="online-project"><div class="web-preview"><div class="preview-bar"><span aria-hidden="true">● ● ●</span><span class="pb-title">Психологические тесты</span></div><div class="preview-view"><iframe src="https://orda-edu.github.io/psi-tests/" title="Психологические тесты" loading="lazy" tabindex="-1" inert></iframe><a class="preview-link" href="https://orda-edu.github.io/psi-tests/" aria-label="Открыть сайт Психологические тесты"><span>Открыть сайт ↗</span></a></div></div><h3>Психологические тесты</h3><p>Сборник обязательных психологических тестов для студентов колледжей. Предназначен для специалистов-психологов.</p></article>
+</div></section><section id="lessons"><h2><svg class="section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h5a4 4 0 0 1 4 4v11a4 4 0 0 0-4-4H3zm18 0h-5a4 4 0 0 0-4 4v11a4 4 0 0 1 4-4h5z"/></svg>Интерактивные уроки</h2><div class="grid">
+<article class="online-project"><div class="web-preview"><div class="preview-bar"><span aria-hidden="true">● ● ●</span><span class="pb-title">Тайна жыра «Қыз Жібек» в мире квадратных уравнений</span></div><div class="preview-view"><iframe src="https://kyz-jibek.vercel.app/" title="Тайна жыра «Қыз Жібек» в мире квадратных уравнений" loading="lazy" tabindex="-1" inert></iframe><a class="preview-link" href="https://kyz-jibek.vercel.app/" aria-label="Открыть урок Тайна жыра «Қыз Жібек» в мире квадратных уравнений"><span>Открыть урок ↗</span></a></div></div><div class="tags"><span>Математика</span><span>Литература</span></div><h3>Тайна жыра «Қыз Жібек» в мире квадратных уравнений</h3><p>Математико-литературный квест «Семь потерянных страниц». Ученики находят семь страниц и решают квадратные уравнения, чтобы восстановить события жыра «Қыз Жібек».</p></article>
+<article class="online-project"><div class="web-preview"><div class="preview-bar"><span aria-hidden="true">● ● ●</span><span class="pb-title">Семь сокровищ казахского народа</span></div><div class="preview-view"><iframe src="./lessons/seven-treasures.html" title="Семь сокровищ казахского народа" loading="lazy" tabindex="-1" inert></iframe><a class="preview-link" href="./lessons/seven-treasures.html" aria-label="Открыть урок Семь сокровищ казахского народа"><span>Открыть урок ↗</span></a></div></div><div class="tags"><span>Математика</span><span>5 класс</span></div><h3>Семь сокровищ казахского народа</h3><p>Интерактивный урок математики для 5-го класса, построенный на национальных ценностях казахского народа.</p></article>
+<article class="online-project"><div class="web-preview"><div class="preview-bar"><span aria-hidden="true">● ● ●</span><span class="pb-title">Пирамида</span></div><div class="preview-view"><iframe src="https://orda-edu.github.io/piramida/" title="Пирамида" loading="lazy" tabindex="-1" inert></iframe><a class="preview-link" href="https://orda-edu.github.io/piramida/" aria-label="Открыть урок Пирамида"><span>Открыть урок ↗</span></a></div></div><div class="tags"><span>Геометрия</span></div><h3>Пирамида</h3><p>Интерактивный урок по теме «Пирамида». Один из 60 уроков образовательной платформы.</p></article>
+<article class="online-project"><div class="web-preview"><div class="preview-bar"><span aria-hidden="true">● ● ●</span><span class="pb-title">Tustik Model</span></div><div class="preview-view"><iframe src="https://dauletbekbegen.github.io/tustikmodel/" title="Tustik Model" loading="lazy" tabindex="-1" inert></iframe><a class="preview-link" href="https://dauletbekbegen.github.io/tustikmodel/" aria-label="Открыть урок Tustik Model"><span>Открыть урок ↗</span></a></div></div><div class="tags"><span>Графика</span><span>Автооценка</span></div><h3>Tustik Model</h3><p>Сборник лекций и заданий по графике и проектированию. Система автоматически оценивает работы учащихся.</p></article>
+</div></section><section id="about" class="about-section">
+  <h2><svg class="section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/></svg>Обо мне</h2>
+  <div class="about-layout">
+    <div class="about-intro">
+      <p class="about-kicker">Дизайн · Веб · Айдентика</p>
+      <h3 class="about-headline">Дизайн, который работает в реальной жизни.</h3>
+      <p class="about-summary">Я соединяю визуальный стиль, продуманную структуру и удобство использования.</p>
+      <p class="about-copy">Я занимаюсь графическим дизайном и создаю веб-проекты. Разрабатываю логотипы и фирменный стиль, оформляю сайты и адаптирую дизайн для разных носителей.</p>
+      <a class="button about-cta" href="#contact">Обсудить проект <span aria-hidden="true">↗</span></a>
+    </div>
+    <div class="about-services" aria-label="Мои направления">
+      <article><span class="about-number">01</span><h3><svg viewBox="0 0 24 24" class="ui-icon" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M3 9h18"/></svg><span>Создание сайтов</span></h3><p>Продумываю структуру и оформление страниц, собираю сайты и адаптирую их для компьютеров и телефонов.</p></article>
+      <article><span class="about-number">02</span><h3><svg viewBox="0 0 24 24" class="ui-icon" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h7v5H4z M13 6h7v5h-7z M4 13h7v5H4z M13 13h7v5h-7z"/></svg><span>Работа с платформами</span></h3><p>Создаю сайты и оформляю страницы на онлайн-платформах. Настраиваю шаблоны, навигацию и блоки под задачи проекта.</p></article>
+      <article><span class="about-number">03</span><h3><svg viewBox="0 0 24 24" class="ui-icon" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19l5-1L20 7l-3-3L6 15z M14 7l3 3"/></svg><span>Графический дизайн</span></h3><p>Создаю макеты для печати и цифровых форматов: постеры, визитки, упаковку и фирменный мерч.</p></article>
+      <article><span class="about-number">04</span><h3><svg viewBox="0 0 24 24" class="ui-icon" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 9-9 9-9-9z M9 12l3-3 3 3-3 3z"/></svg><span>Логотипы и фирменный стиль</span></h3><p>Разрабатываю логотипы, подбираю цвета и типографику. Показываю, как фирменный стиль выглядит на сайте, вывеске, упаковке и других носителях.</p></article>
+    </div>
+  </div>
+</section>
+<section id="contact"><h2><svg viewBox="0 0 24 24" class="ui-icon" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M3 6l9 7 9-7"/></svg><span>Связаться</span></h2><div class="contact-links"><a href="https://wa.me/77084199297"><svg viewBox="0 0 24 24" class="ui-icon" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 18l-1 3 4-1a8 8 0 1 0-3-2z M9 9c0 3 2 5 5 5"/></svg><span>WhatsApp<br>+7 708 419 9297</span></a><a href="mailto:dauletbekbegen@gmail.com"><svg viewBox="0 0 24 24" class="ui-icon" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M3 6l9 7 9-7"/></svg><span>Email<br>dauletbekbegen@gmail.com</span></a><a href="https://www.instagram.com/dauletbek.begen/"><svg viewBox="0 0 24 24" class="ui-icon" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4z M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z M17 7h.01"/></svg><span>Instagram<br>@dauletbek.begen</span></a></div><div class="copy-row"><button type="button" class="chip copy-chip" data-copy="+7 708 419 9297">Скопировать номер</button><button type="button" class="chip copy-chip" data-copy="dauletbekbegen@gmail.com">Скопировать email</button><p class="copy-status" role="status" aria-live="polite"></p></div><div class="order-panel"><h3>Оставить заявку</h3><form id="order-form" method="post"><input type="hidden" name="language" value="ru"><div class="order-fields"><label><span>Ваше имя</span><input name="name" autocomplete="name" required maxlength="100"></label><label><span>Телефон или email</span><input name="contact" required maxlength="160"></label></div><label><span>Расскажите о проекте</span><textarea name="message" required maxlength="2000" rows="4"></textarea></label><button class="button" type="submit">Отправить в WhatsApp</button><p id="order-status" role="status" aria-live="polite">WhatsApp откроется с готовым сообщением. Проверьте его и нажмите «Отправить».</p></form></div></section></main><footer class="site-footer"><strong>DAULET DESIGN</strong><div><a href="#contact">Связаться</a><a href="#top">На главную ↑</a></div></footer><dialog id="image-lightbox" class="lightbox" aria-label="Просмотр изображения"><div class="lightbox-inner"><div class="lightbox-head"><div class="lightbox-controls"><button type="button" data-lightbox-prev aria-label="Предыдущее изображение">←</button><button type="button" data-lightbox-next aria-label="Следующее изображение">→</button><button type="button" data-lightbox-close>Закрыть</button></div></div><div class="lightbox-image-wrap"><img class="lightbox-image" alt=""></div><div class="lightbox-foot"><span class="lightbox-caption"></span><span class="lightbox-count"></span></div></div></dialog><script>
+const translations = {"Создаю сайты в соответствии с государственными требованиями.":"Мемлекеттік талаптарға сай сайттар жасаймын.","Научно-методическая ИТ-платформа и корпус казахской литературы. Систематизирует образную лексику, выразительные средства и особенности функциональных стилей для цифрового анализа текстов и обучения.":"Қазақ әдебиетіндегі көркем сөздерді, бейнелеуіш құралдарды және функционалдық стиль ерекшеліктерін жүйелейтін ғылыми-әдістемелік ІТ-платформа. Тіл корпусы көркем мәтінді лингвистикалық тұрғыдан талдауға, оның стильдік құрылымын цифрлық форматта сипаттауға және оқытуда жаңа технологияларды қолдануға арналған.","Сборник обязательных психологических тестов для студентов колледжей. Предназначен для специалистов-психологов.":"Колледж студенттері міндетті түрде тапсыратын психологиялық тесттер жинағы. Психолог мамандарға арналған.","Математико-литературный квест «Семь потерянных страниц». Ученики находят семь страниц и решают квадратные уравнения, чтобы восстановить события жыра «Қыз Жібек».":"«Жырдың жоғалған жеті парағы» атты математикалық-әдеби квест. Оқушылар жеті құпия парақты тауып, әр парақтағы квадрат теңдеулерді шешу арқылы «Қыз Жібек» жырының оқиғаларын қалпына келтіреді.","Интерактивный урок математики для 5-го класса, построенный на национальных ценностях казахского народа.":"Қазақ халқының ұлттық құндылықтарына негізделген 5-сыныпқа арналған интерактивті математика сабағы.","Интерактивный урок по теме «Пирамида». Один из 60 уроков образовательной платформы.":"«Пирамида» тақырыбындағы интерактивті сабақ. 60 сабақтан тұратын білім беру платформасының бір сабағы.","Сборник лекций и заданий по графике и проектированию. Система автоматически оценивает работы учащихся.":"Графика және жобалау пәнінен дәрістер мен тапсырмалар жинағы. Жүйе білім алушылардың жұмыстарын автоматты түрде бағалайды.","Семь сокровищ казахского народа":"Қазақ халқының жеті қазынасы","Тайна жыра «Қыз Жібек» в мире квадратных уравнений":"«Қыз Жібек» жырының құпиясы: квадрат теңдеулер әлемінде","Дизайн":"Дизайн","Веб":"Веб","Уроки":"Сабақтар","Обо мне":"Мен туралы","Избранные":"Таңдаулы","работы":"жұмыстар","Айдентика, графический дизайн и веб-проекты.":"Айдентика, графикалық дизайн және веб-жобалар.","К работам ↓":"Жұмыстарды көру ↓","Веб-проекты":"Веб-жобалар","Интерактивные уроки":"Интерактивті сабақтар","Открыть сайт ↗":"Сайтты ашу ↗","Открыть урок ↗":"Сабақты ашу ↗","«Каусар»":"«Кәусар»","Психологические тесты":"Психологиялық тесттер","Сайт детского сада «Каусар» с информацией об учреждении.":"«Кәусар» бөбекжайы туралы ақпарат беретін сайт.","Логотип, визитки и фирменный мерч":"Логотип, визиткалар және фирмалық өнімдер","Айдентика бренда женской одежды":"Әйелдер киімі брендінің айдентикасы","Логотип, упаковка и рекламные материалы":"Логотип, қаптама және жарнама материалдары","Эмблема, форма и атрибутика команды":"Команда эмблемасы, киімі және атрибутикасы","Айдентика, интерфейсы и печатные материалы":"Айдентика, интерфейстер және баспа материалдары","Другие макеты (4)":"Басқа макеттер (4)","Другие макеты (3)":"Басқа макеттер (3)","Я занимаюсь графическим дизайном и создаю веб-проекты. Разрабатываю логотипы и фирменный стиль, оформляю сайты и адаптирую дизайн для разных носителей.":"Графикалық дизайнмен айналысамын және веб-жобалар жасаймын. Логотип пен фирмалық стиль әзірлеп, сайттарды безендіремін және дизайнды әртүрлі тасымалдағышқа бейімдеймін.","Создание сайтов":"Сайт жасау","Работа с платформами":"Платформалармен жұмыс","Графический дизайн":"Графикалық дизайн","Логотипы и фирменный стиль":"Логотип пен фирмалық стиль","Продумываю структуру и оформление страниц, собираю сайты и адаптирую их для компьютеров и телефонов.":"Беттердің құрылымы мен дизайнын жоспарлап, сайттарды компьютер мен телефонға бейімдеймін.","Создаю сайты и оформляю страницы на онлайн-платформах. Настраиваю шаблоны, навигацию и блоки под задачи проекта.":"Онлайн-платформаларда сайттар жасап, беттерді безендіремін. Үлгілерді, мәзірді және блоктарды жобаға сай баптаймын.","Создаю макеты для печати и цифровых форматов: постеры, визитки, упаковку и фирменный мерч.":"Баспаға және цифрлық форматқа арналған постер, визитка, қаптама және фирмалық өнім макеттерін жасаймын.","Разрабатываю логотипы, подбираю цвета и типографику. Показываю, как фирменный стиль выглядит на сайте, вывеске, упаковке и других носителях.":"Логотип әзірлеп, түстер мен қаріптерді таңдаймын. Фирмалық стильдің сайтта, маңдайшада және қаптамада қалай көрінетінін көрсетемін.","Наверх ↑":"Жоғары ↑","Авторский логотип":"Авторлық логотип","Навигация":"Мәзір","Портфолио, в начало":"Портфолионың басына","Предыдущее изображение":"Алдыңғы сурет","Следующее изображение":"Келесі сурет","Просмотр изображения":"Суретті қарау","Обзор айдентики":"Айдентикаға шолу","Вывеска":"Маңдайша","Визитки":"Визиткалар","Постер коллекции":"Топтама постері","Фирменный пакет":"Фирмалық пакет","Обзор клубной айдентики":"Клуб айдентикасына шолу","Шарф":"Шарф","Футбольный мяч":"Футбол добы","Флаг":"Ту","Обзор проекта":"Жобаға шолу","Макет сайта":"Сайт макеті","Фирменный конверт":"Фирмалық конверт","Мобильный интерфейс":"Мобильді интерфейс","Футболка":"Футболка","Айдентика BAQ Travel":"BAQ Travel айдентикасы","Айдентика Naz Flowers":"Naz Flowers айдентикасы"};
+Object.assign(translations, {"Связаться":"Байланыс","Оставить заявку":"Тапсырыс беру","Ваше имя":"Атыңыз","Телефон или email":"Телефон немесе электрондық пошта","Расскажите о проекте":"Жобаңыз туралы жазыңыз","Отправить заявку":"Өтінім жіберу","Форма пока не подключена. Напишите мне в WhatsApp или по email.":"Форма әзірге қосылмаған. WhatsApp немесе электрондық пошта арқылы хабарласыңыз.","Закрыть":"Жабу","На главную ↑":"Бет басына ↑","Дополнительные макеты":"Қосымша макеттер","Другие макеты (4)":"Қосымша макеттер (4)","Другие макеты (3)":"Қосымша макеттер (3)","Беттердің құрылымы мен дизайнын жоспарлап, сайттарды компьютер мен телефонға бейімдеймін.":"Сайттың құрылымы мен дизайнын әзірлеп, оны компьютер мен телефон экранына бейімдеймін.","Үлгілерді, мәзірді және блоктарды жобаға сай баптаймын.":"Үлгілерді, мәзірді және бөлімдерді жобаның мақсатына сай баптаймын.","Баспаға және цифрлық форматқа арналған постер, визитка, қаптама және фирмалық өнім макеттерін жасаймын.":"Баспа мен цифрлық ортаға арналған постерлер, визиткалар, қаптамалар және фирмалық өнімдер әзірлеймін."});
+Object.assign(translations, {"Все":"Барлығы","Печать":"Баспа","Мерч":"Мерч","Упаковка":"Қаптама","Литература":"Әдебиет","5 класс":"5-сынып","Геометрия":"Геометрия","Графика":"Графика","Автооценка":"Автоматты бағалау","Брендов":"Бренд","Сайтов и платформ":"Сайт пен платформа","Интерактивных уроков":"Интерактивті сабақ","Скопировать номер":"Нөмірді көшіру","Скопировать email":"Email көшіру","Фильтр работ":"Жұмыстарды сүзу"});
+Object.assign(translations, {"Оформление Instagram":"Instagram безендіруі","Визуальная сетка и публикации для Instagram-профилей.":"Instagram профильдеріне арналған визуалды тор мен жарияланымдар.","Зейін":"Зейін","Оформление профиля и публикаций":"Профиль мен жарияланымдарды безендіру","Instagram":"Instagram","Erkin Education":"Erkin Education","Фирменный стиль образовательного центра":"Білім беру орталығының фирмалық стилі","Брендинг":"Брендинг","Графика":"Графика","Другие макеты (4)":"Қосымша макеттер (4)","Другие макеты (3)":"Қосымша макеттер (3)","Другие макеты (5)":"Қосымша макеттер (5)","Другие макеты (6)":"Қосымша макеттер (6)","Другие макеты (8)":"Қосымша макеттер (8)","Другие макеты (11)":"Қосымша макеттер (11)","Другие макеты (5)":"Қосымша макеттер (5)","Другие макеты (12)":"Қосымша макеттер (12)","Айдентика и макеты бренда":"Бренд айдентикасы мен макеттері","Эмблема, форма и атрибутика футбольного клуба":"Футбол клубының эмблемасы, киімі және атрибутикасы","Айдентика бренда одежды и рекламные материалы":"Киім брендінің айдентикасы мен жарнама материалдары","Фирменный стиль туристического бренда":"Туристік брендтің фирмалық стилі","Меню и рекламные материалы ресторана":"Мейрамхана мәзірі мен жарнама материалдары","Айдентика музыкального магазина":"Музыка дүкенінің айдентикасы","Айдентика цветочного магазина":"Гүл дүкенінің айдентикасы","Айдентика ресторана и упаковка":"Мейрамхана айдентикасы мен қаптамасы","Логотип и макеты для бренда":"Брендке арналған логотип пен макеттер","Национальные мотивы в фирменном стиле и мерче":"Фирмалық стиль мен өнімдердегі ұлттық нақыш"});
+Object.assign(translations, {"Другие макеты (1)":"Қосымша макеттер (1)","Другие макеты (5)":"Қосымша макеттер (5)","Другие макеты (8)":"Қосымша макеттер (8)","Другие макеты (9)":"Қосымша макеттер (9)"});
+Object.assign(translations, {"AinaLine":"AinaLine","Фирменный стиль и рекламные макеты":"Фирмалық стиль мен жарнамалық макеттер","Бал упаковка":"Бал өнімдерінің қаптамасы","Дизайн упаковки для продуктов из мёда":"Бал өнімдеріне арналған қаптама дизайны","Magistr":"Magistr","Фирменный стиль и рекламные материалы":"Фирмалық стиль мен жарнамалық материалдар","N строй":"N строй","Айдентика строительного магазина":"Құрылыс дүкенінің айдентикасы","Айдентика бренда ковров":"Кілем брендінің айдентикасы","Olja Rugs":"Olja Rugs","Olja Stroy":"Olja Stroy","Айдентика и фирменная продукция строительной компании":"Құрылыс компаниясының айдентикасы мен фирмалық өнімдері","Другие макеты (2)":"Қосымша макеттер (2)","Другие макеты (7)":"Қосымша макеттер (7)","Другие макеты (9)":"Қосымша макеттер (9)","Видео Azamat MFC":"Azamat MFC видеосы","Ваш браузер не поддерживает видео.":"Браузеріңіз видеоны қолдамайды."});
+Object.assign(translations, {"Айдентика":"Айдентика","Постер":"Постер","Постеры":"Постерлер","Меню Texas":"Texas мәзірі","Промо-постер и афиша футбольного турнира":"Промо-постер мен футбол турнирінің афишасы","Bauyrsak":"Bauyrsak","Дизайн карты лояльности для бренда быстрого питания":"Фастфуд брендіне арналған адалдық картасының дизайны","Другие макеты (1)":"Қосымша макеттер (1)"});
+Object.assign(translations, {"Айдентика":"Айдентика","Постер":"Постер","Меню Texas":"Texas мәзірі","Меню":"Мәзір","Отдельный макет буклета":"Буклеттің жеке макеті","Отдельный макет күнделігі":"Күнделіктің жеке макеті","Рекламный постер":"Жарнамалық постер","Отдельный макет скидочной акции":"Жеңілдік акциясының жеке макеті","Афиша KGFK Cup для Azamat MFC":"Azamat MFC-ке арналған KGFK Cup афишасы","Отдельная сетка публикаций Instagram":"Instagram жарияланымдарының бөлек торы","Скидочная акция":"Жеңілдік акциясы","Футбольный постер":"Футбол постері","Другие макеты (14)":"Қосымша макеттер (14)"});
+Object.assign(translations, {"Дизайн, который работает в реальной жизни.":"Күнделікті өмірде жұмыс істейтін дизайн.","Я соединяю визуальный стиль, продуманную структуру и удобство использования.":"Визуалды стильді, ойластырылған құрылымды және қолайлылықты үйлестіремін.","Дизайн · Веб · Айдентика":"Дизайн · Веб · Айдентика","Обсудить проект":"Жобаны талқылау","Мои направления":"Менің бағыттарым"});
+const textEntries = [];
+const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+while (walker.nextNode()) {
+  const node = walker.currentNode;
+  const source = node.textContent.trim();
+  if (Object.hasOwn(translations, source)) textEntries.push([node, source, translations[source]]);
+}
+const attributes = [];
+for (const element of document.querySelectorAll('[alt], [title], [aria-label]')) {
+  for (const name of ['alt','title','aria-label']) {
+    const source = element.getAttribute(name);
+    if (source === null) continue;
+    const translated = translations[source] ?? source.replace(/^Открыть (сайт|урок) (.+)$/, (_, type, title) => (translations[title] ?? title) + (type === 'сайт' ? ' сайтын ашу' : ' сабағын ашу'));
+    attributes.push([element, name, source, translated]);
   }
 }
-
-(() => {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  document.querySelectorAll('.design-case, .online-project, .button, .brand, .contact-links a, .order-panel, .about-services article').forEach(el => el.dataset.tilt = 'true');
-  const tiltItems = [...document.querySelectorAll('[data-tilt]')];
-  for (const item of tiltItems) {
-    item.addEventListener('pointermove', event => {
-      if (event.pointerType !== 'mouse') return;
-      const rect = item.getBoundingClientRect();
-      const x = (event.clientX - rect.left) / rect.width;
-      const y = (event.clientY - rect.top) / rect.height;
-      const rotateY = (x - 0.5) * 14;
-      const rotateX = 0.5 - y;
-      item.style.setProperty('--rx', (rotateX * 9).toFixed(2) + 'deg');
-      item.style.setProperty('--ry', (rotateY * 12).toFixed(2) + 'deg');
-    });
-    item.addEventListener('pointerleave', () => {
-      item.style.setProperty('--rx', '0deg');
-      item.style.setProperty('--ry', '0deg');
-    });
+function setLanguage(language) {
+  const kazakh = language === 'kk';
+  document.documentElement.lang = language;
+  document.querySelector('.languages').dataset.active = language;
+  document.title = kazakh ? 'Таңдаулы жұмыстар · Портфолио' : 'Избранные работы · Портфолио';
+  for (const [node, source, translated] of textEntries) node.textContent = kazakh ? translated : source;
+  for (const [element, name, source, translated] of attributes) element.setAttribute(name, kazakh ? translated : source);
+  for (const button of document.querySelectorAll('[data-language]')) button.setAttribute('aria-pressed', String(button.dataset.language === language));
+  try { localStorage.setItem('portfolio-language', language); } catch {}
+}
+for (const button of document.querySelectorAll('[data-language]')) button.addEventListener('click', () => setLanguage(button.dataset.language));
+let language = 'kk';
+try { if (localStorage.getItem('portfolio-language') === 'ru') language = 'ru'; } catch {}
+setLanguage(language);
+/* Дизайн: сүзгі */
+const filterChips = [...document.querySelectorAll('.filters .chip')];
+const designCases = [...document.querySelectorAll('#design .design-case')];
+for (const chip of filterChips) chip.addEventListener('click', () => {
+  const f = chip.dataset.filter;
+  for (const c of filterChips) c.setAttribute('aria-pressed', String(c === chip));
+  for (const c of designCases) c.hidden = !(f === 'all' || c.dataset.cat.split(' ').includes(f));
+});
+/* Веб: жоба домені */
+for (const w of document.querySelectorAll('#works .web-preview')) {
+  let host = '';
+  try { host = new URL(w.querySelector('iframe').src).hostname; } catch {}
+  const h = document.createElement('span'); h.className = 'pb-host'; h.textContent = host;
+  w.querySelector('.preview-bar').append(h);
+}
+/* Байланыс: көшіру және символ санауышы */
+const copyStatus = document.querySelector('.copy-status');
+for (const btn of document.querySelectorAll('.copy-chip')) btn.addEventListener('click', async () => {
+  const text = btn.dataset.copy;
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(text);
+    copied = true;
   }
-  const setScrollShift = () => {
-    const offset = Math.min(window.scrollY * 0.15, 80);
-    document.documentElement.style.setProperty('--scroll', offset + 'px');
+  catch {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.cssText = 'position:fixed;opacity:0';
+    document.body.append(ta); ta.select();
+    try { copied = document.execCommand('copy'); } catch {}
+    ta.remove();
+    btn.focus({ preventScroll: true });
+  }
+  const kazakh = document.documentElement.lang === 'kk';
+  const success = kazakh ? 'Көшірілді ✓' : 'Скопировано ✓';
+  const failure = kazakh ? 'Көшіру мүмкін болмады.' : 'Не удалось скопировать.';
+  copyStatus.textContent = copied ? success : failure;
+  clearTimeout(copyStatus._t);
+  copyStatus._t = setTimeout(() => { copyStatus.textContent = ''; }, 2200);
+});
+const navLinks = [...document.querySelectorAll('header nav a')];
+if ('IntersectionObserver' in window) {
+const spy = new IntersectionObserver(entries => {
+  for (const e of entries) if (e.isIntersecting) for (const a of navLinks) {
+    const on = a.getAttribute('href') === '#' + e.target.id;
+    a.classList.toggle('active', on);
+    if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+  }
+}, { rootMargin: '-40% 0px -55% 0px' });
+document.querySelectorAll('main section[id]').forEach(sec => spy.observe(sec));
+}
+const projectGrids = [...document.querySelectorAll('#design .design-grid, #instagram .design-grid')];
+let regroupPending = false;
+function regroupCardsBySize() {
+  for (const grid of projectGrids) {
+    const cards = [...grid.querySelectorAll('.design-case')];
+    const groups = new Map([...grid.querySelectorAll(':scope > .case-size-group')].map(group => [group.dataset.sizeGroup, group]));
+    for (const card of cards) {
+      const shape = card.dataset.galleryShape || 'square';
+      if (!groups.has(shape)) {
+        const group = document.createElement('div');
+        group.className = 'case-size-group';
+        group.dataset.sizeGroup = shape;
+        groups.set(shape, group);
+      }
+      groups.get(shape).append(card);
+    }
+    grid.replaceChildren(...['wide', 'square', 'portrait'].map(shape => groups.get(shape)).filter(group => group?.children.length));
+  }
+}
+function scheduleCardRegroup() {
+  if (regroupPending) return;
+  regroupPending = true;
+  requestAnimationFrame(() => { regroupPending = false; regroupCardsBySize(); });
+}
+regroupCardsBySize();
+const projectCards = document.querySelectorAll('#design .design-case, #instagram .design-case');
+const cardMasonryObserver = new ResizeObserver(entries => {
+  for (const entry of entries) {
+    const grid = entry.target.parentElement;
+    const style = getComputedStyle(grid);
+    const rowSize = parseFloat(style.gridAutoRows) || 8;
+    const rowGap = parseFloat(style.rowGap) || 0;
+    const measuredHeight = Array.isArray(entry.borderBoxSize) ? entry.borderBoxSize[0]?.blockSize : entry.borderBoxSize?.blockSize;
+    const height = measuredHeight || entry.target.offsetHeight;
+    entry.target.style.gridRowEnd = `span ${Math.max(1, Math.ceil((height + rowGap) / (rowSize + rowGap)))}`;
+  }
+});
+projectCards.forEach(card => cardMasonryObserver.observe(card));
+const caseGalleries = [...document.querySelectorAll('.case-gallery')];
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const carouselObservers = new IntersectionObserver(entries => {
+  for (const entry of entries) entry.target.dataset.visible = entry.isIntersecting ? 'true' : 'false';
+}, { threshold: 0.25 });
+for (const gallery of caseGalleries) {
+  const track = gallery.querySelector('.case-gallery-track');
+  const slides = [...track.children];
+  const coverImage = track.querySelector(':scope > .art img');
+  const setCoverRatio = () => {
+    if (coverImage?.naturalWidth && coverImage?.naturalHeight) {
+      const ratio = coverImage.naturalWidth / coverImage.naturalHeight;
+      gallery.style.setProperty('--case-gallery-ratio', `${coverImage.naturalWidth} / ${coverImage.naturalHeight}`);
+      gallery.closest('.design-case')?.setAttribute('data-gallery-shape', ratio > 1.25 ? 'wide' : ratio < 0.8 ? 'portrait' : 'square');
+      scheduleCardRegroup();
+    }
   };
-  setScrollShift();
-  addEventListener('scroll', setScrollShift, { passive: true });
-})();
-/* === abhishekjha.me стиліне ұқсас анимациялар ===
-   1) Cursor-жолбарыш: нүкте + кешігу сақинасы, hover-де үлкейеді
-   2) Scramble/морфинг: тақырыптар мен сілтемелер мәтіні символдар араласып «шырайдан» ашылады */
-(() => {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const glyphs = 'ABCDEFGHIJKLMNOPQRSTUVWXYZабвгдеёжзийклмнопрстуфхцчшщъыьэюя0123456789#%&@*<>/\\';
-
-  /* ---------- 1. Cursor ---------- */
-  if (matchMedia('(hover:hover) and (pointer:fine)').matches) {
-    const dot = document.createElement('div'); dot.className = 'cursor-dot';
-    const ring = document.createElement('div'); ring.className = 'cursor-ring';
-    document.body.append(dot, ring);
-    let mx = innerWidth / 2, my = innerHeight / 2, rx = mx, ry = my, started = false;
-    addEventListener('pointermove', e => {
-      mx = e.clientX; my = e.clientY;
-      if (!started) {
-        rx = mx;
-        ry = my;
-        started = true;
-        document.documentElement.classList.add('cursor-mode');
-      }
-      dot.style.transform = 'translate3d(' + mx + 'px,' + my + 'px,0)';
-    }, { passive: true });
-    addEventListener('pointerdown', () => document.documentElement.classList.add('cursor-down'));
-    addEventListener('pointerup', () => document.documentElement.classList.remove('cursor-down'));
-    const hotSel = 'a,button,.chip,input,textarea,select,dialog,.design-case,.online-project,[data-tilt]';
-    addEventListener('pointerover', e => {
-      if (e.target.closest && e.target.closest(hotSel)) document.documentElement.classList.add('cursor-hot');
-    });
-    addEventListener('pointerout', e => {
-      if (e.target.closest && e.target.closest(hotSel) && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest(hotSel)))
-        document.documentElement.classList.remove('cursor-hot');
-    });
-    (function loop() {
-      rx += (mx - rx) * 0.16; ry += (my - ry) * 0.16;
-      ring.style.transform = 'translate3d(' + rx.toFixed(2) + 'px,' + ry.toFixed(2) + 'px,0)';
-      requestAnimationFrame(loop);
-    })();
+  coverImage?.addEventListener('load', setCoverRatio);
+  if (coverImage?.complete) setCoverRatio();
+  const dots = gallery.querySelector('.case-gallery-dots');
+  const indicators = slides.map((_, index) => {
+    const dot = document.createElement('span');
+    dot.className = 'case-gallery-dot';
+    if (index === 0) dot.classList.add('is-active');
+    dots?.append(dot);
+    return dot;
+  });
+  let userPausedUntil = 0;
+  let automaticScroll = false;
+  const updateCount = () => {
+    const active = Math.min(slides.length - 1, Math.round(track.scrollLeft / Math.max(1, track.clientWidth)));
+    indicators.forEach((dot, index) => dot.classList.toggle('is-active', index === active));
+  };
+  const move = direction => {
+    const current = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+    const next = (current + direction + slides.length) % slides.length;
+    const wraps = (direction > 0 && current === slides.length - 1) || (direction < 0 && current === 0);
+    track.scrollTo({ left: next * track.clientWidth, behavior: reducedMotion || wraps ? 'auto' : 'smooth' });
+  };
+  const pauseForUser = () => { userPausedUntil = Date.now() + 6000; };
+  let dragPointer = null, dragOrigin = 0, scrollOrigin = 0, dragged = false;
+  track.addEventListener('pointerdown', event => {
+    if (event.pointerType !== 'mouse' || event.button !== 0 || event.target.closest('video')) return;
+    dragPointer = event.pointerId; dragOrigin = event.clientX; scrollOrigin = track.scrollLeft; dragged = false;
+    track.classList.add('is-dragging'); pauseForUser();
+  });
+  window.addEventListener('pointermove', event => {
+    if (event.pointerId !== dragPointer) return;
+    const distance = event.clientX - dragOrigin;
+    if (Math.abs(distance) > 5) { dragged = true; track.dataset.dragged = 'true'; event.preventDefault(); track.scrollLeft = scrollOrigin - distance; }
+  }, { passive: false });
+  window.addEventListener('pointerup', event => {
+    if (event.pointerId !== dragPointer) return;
+    dragPointer = null; track.classList.remove('is-dragging');
+    if (dragged) setTimeout(() => { delete track.dataset.dragged; }, 0);
+  });
+  window.addEventListener('pointercancel', event => {
+    if (event.pointerId === dragPointer) { dragPointer = null; track.classList.remove('is-dragging'); }
+  });
+  track.addEventListener('scroll', () => { updateCount(); if (!automaticScroll) pauseForUser(); }, { passive: true });
+  for (const name of ['pointerdown', 'touchstart', 'wheel', 'focusin']) track.addEventListener(name, pauseForUser, { passive: true });
+  gallery.addEventListener('pointerenter', () => { gallery.dataset.hovered = 'true'; });
+  gallery.addEventListener('pointerleave', () => { gallery.dataset.hovered = 'false'; });
+  gallery.addEventListener('focusin', () => { gallery.dataset.focused = 'true'; });
+  gallery.addEventListener('focusout', () => { gallery.dataset.focused = 'false'; });
+  if (slides.length > 1 && !reducedMotion) {
+    carouselObservers.observe(gallery);
+    setInterval(() => {
+      if (gallery.dataset.visible !== 'true' || gallery.dataset.hovered === 'true' || gallery.dataset.focused === 'true' || Date.now() < userPausedUntil) return;
+      automaticScroll = true; move(1); setTimeout(() => { automaticScroll = false; }, 700);
+    }, 3800);
   }
+  updateCount();
+}
+const imageLightbox = document.querySelector('#image-lightbox');
+const lightboxImage = imageLightbox.querySelector('.lightbox-image');
+const lightboxCaption = imageLightbox.querySelector('.lightbox-caption');
+const lightboxCount = imageLightbox.querySelector('.lightbox-count');
+let lightboxItems = [];
+let lightboxIndex = 0;
+function openLightbox(anchor) {
+  lightboxItems = [...document.querySelectorAll('.design-case .case-gallery-track > a.art')];
+  lightboxIndex = Math.max(0, lightboxItems.findIndex(item => item.href === anchor.href));
+  renderLightbox();
+  imageLightbox.showModal();
+}
+function renderLightbox() {
+  const item = lightboxItems[lightboxIndex];
+  if (!item) return;
+  const img = item.querySelector('img');
+  lightboxImage.src = item.href;
+  lightboxImage.alt = img?.alt || '';
+  lightboxCaption.textContent = img?.alt || '';
+  lightboxCount.textContent = (lightboxIndex + 1) + ' / ' + lightboxItems.length;
+}
+document.addEventListener('click', event => {
+  const anchor = event.target.closest('a.art');
+  if (!anchor) return;
+  const track = anchor.closest('.case-gallery-track');
+  if (track?.dataset.dragged === 'true') { event.preventDefault(); event.stopImmediatePropagation(); delete track.dataset.dragged; return; }
+  event.preventDefault();
+  openLightbox(anchor);
+});
+imageLightbox.querySelector('[data-lightbox-close]').addEventListener('click', () => imageLightbox.close());
+imageLightbox.querySelector('[data-lightbox-prev]').addEventListener('click', () => { lightboxIndex = (lightboxIndex - 1 + lightboxItems.length) % lightboxItems.length; renderLightbox(); });
+imageLightbox.querySelector('[data-lightbox-next]').addEventListener('click', () => { lightboxIndex = (lightboxIndex + 1) % lightboxItems.length; renderLightbox(); });
+imageLightbox.addEventListener('click', event => { if (event.target === imageLightbox) imageLightbox.close(); });
+imageLightbox.addEventListener('keydown', event => {
+  if (event.key === 'ArrowLeft') { event.preventDefault(); lightboxIndex = (lightboxIndex - 1 + lightboxItems.length) % lightboxItems.length; renderLightbox(); }
+  if (event.key === 'ArrowRight') { event.preventDefault(); lightboxIndex = (lightboxIndex + 1) % lightboxItems.length; renderLightbox(); }
+});
 
-  /* ---------- 2. Scramble / мәтін морфингі ---------- */
-  const scrambling = new WeakSet();
-
-  function scramble(element, delay = 0) {
-    if (scrambling.has(element)) return;
-    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT, {
-      acceptNode(node) {
-        return node.data.trim() && !node.parentElement.closest('svg, [aria-hidden="true"]')
-          ? NodeFilter.FILTER_ACCEPT
-          : NodeFilter.FILTER_REJECT;
-      }
-    });
-    const nodes = [];
-    while (walker.nextNode()) nodes.push(walker.currentNode);
-    if (!nodes.length) return;
-
-    scrambling.add(element);
-    setTimeout(() => {
-      const texts = nodes.filter(node => node.isConnected).map(node => ({
-        node,
-        original: [...node.data],
-        current: node.data
-      }));
-      const start = performance.now();
-      function update(now) {
-        let pending = false;
-        for (const text of texts) {
-          if (!text.node.isConnected || text.node.data !== text.current) continue;
-          text.current = text.original.map((char, index) => {
-            if (/\s/.test(char) || now - start >= 420 + index * 34) return char;
-            pending = true;
-            return glyphs[Math.floor(Math.random() * glyphs.length)];
-          }).join('');
-          text.node.data = text.current;
-        }
-        if (pending) requestAnimationFrame(update);
-        else scrambling.delete(element);
-      }
-      requestAnimationFrame(update);
-    }, delay);
-  }
-
-  /* Бет ашылғанда: hero тақырыбы, тіккер және навигация шырайдан ашылады */
-  const heroH1 = document.querySelector('.hero h1');
-  if (heroH1) scramble(heroH1, 250);
-  document.querySelectorAll('header nav a').forEach((a, i) => scramble(a, 400 + i * 90));
-  document.querySelectorAll('.ticker-group span:not(.separator)').forEach((s, i) => scramble(s, 600 + (i % 8) * 70));
-
-  /* Скролл кезінде: section тақырыптары көрінгенде морфингпен ашылады */
-  if ('IntersectionObserver' in window) {
-    const io = new IntersectionObserver(entries => {
-      for (const e of entries) {
-        if (!e.isIntersecting) continue;
-        io.unobserve(e.target);
-        scramble(e.target, 120);
-      }
-    }, { rootMargin: '0px 0px -20% 0px' });
-    document.querySelectorAll('main section > h2 span, footer strong').forEach(h => io.observe(h));
-  }
-
-  /* Hover кезінде: сілтеме/батырма мәтіні қысқа «толқындық» scramble жасайды */
-  const hoverTargets = 'header nav a, .contact-links a span, .site-footer a, .copy-chip, .button';
-  for (const el of document.querySelectorAll(hoverTargets)) {
-    el.addEventListener('pointerenter', () => {
-      if (el._scratching) return;
-      el._scratching = true;
-      scramble(el, 0);
-      setTimeout(() => { el._scratching = false; }, 700);
-    });
-  }
-})();
+const orderForm = document.querySelector('#order-form');
+orderForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const fields = new FormData(orderForm);
+  const kk = document.documentElement.lang === 'kk';
+  const lines = kk
+    ? ['Сәлеметсіз бе! Сайтқа тапсырыс бергім келеді.', 'Аты-жөні: ' + fields.get('name'), 'Байланыс: ' + fields.get('contact'), 'Жоба: ' + fields.get('message')]
+    : ['Здравствуйте! Хочу заказать сайт.', 'Имя: ' + fields.get('name'), 'Контакт: ' + fields.get('contact'), 'Проект: ' + fields.get('message')];
+  window.open('https://wa.me/77084199297?text=' + encodeURIComponent(lines.join('\n')), '_blank', 'noopener,noreferrer');
+});</script>
+<script src="./animation.js" defer></script>
+</body></html>
